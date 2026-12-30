@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentProfile, isOwnerRole } from '@/lib/admin/auth';
-import { codigoEmitido, percentEmitido } from '@/lib/welcome';
 import { ORDEN_TALLES } from '@/lib/talles';
 
 async function db() {
@@ -121,8 +120,36 @@ export async function getInventory() {
   const supabase = await db();
   const { data } = await supabase
     .from('product_variants')
-    .select('*, products(name, slug)')
+    .select('*, products(name, slug, unit_cost)')
     .order('stock_physical', { ascending: true });
+  // Desde el recuento físico: lo vendido neto y los ajustes a mano, para
+  // reconstruir con cuánto arrancó cada talle.
+  const { data: movs } = await supabase
+    .from('inventory_movements')
+    .select('variant_id, type, quantity, reason')
+    .gte('created_at', '2026-12-30T00:00:00-03:00')
+    .in('type', ['venta', 'devolucion', 'ajuste']);
+  const suma = new Map<string, { vendido: number; ajustes: number }>();
+  for (const m of movs ?? []) {
+    if (m.reason?.startsWith('Recuento físico')) continue;
+    const s = suma.get(m.variant_id) ?? { vendido: 0, ajustes: 0 };
+    if (m.type === 'ajuste') s.ajustes += m.quantity;
+    else s.vendido += m.type === 'venta' ? m.quantity : -m.quantity;
+    suma.set(m.variant_id, s);
+  }
+  return (data ?? []).map((v: any) => {
+    const s = suma.get(v.id) ?? { vendido: 0, ajustes: 0 };
+    return { ...v, vendido: s.vendido, inicial: v.stock_physical + s.vendido - s.ajustes, costo: v.variant_cost ?? v.products?.unit_cost ?? 0 };
+  });
+}
+
+export async function getMovimientosStock() {
+  const supabase = await db();
+  const { data } = await supabase
+    .from('inventory_movements')
+    .select('id, type, quantity, reason, created_at, product_variants(size, products(name))')
+    .order('created_at', { ascending: false })
+    .limit(60);
   return data ?? [];
 }
 
@@ -639,24 +666,11 @@ export interface WelcomeSignup {
   email: string;
   name: string;
   created_at: string;
-  /** Su código personal de bienvenida, para mandarlo a mano si el mail no salió. */
-  code: string | null;
-  /**
-   * Cuánto descuenta SU código. Los que se anotaron antes de que el descuento
-   * bajara a 5% tienen uno de 10% y se les respeta hasta que se vence.
-   */
-  percent: number;
   /** Cuántos pedidos hizo ese mail: 0 = todavía no compró. */
   orders: number;
 }
 
-/**
- * Suscriptores del popup, con su código y si ya compraron.
- *
- * El código se recalcula acá y no se guarda: es determinístico (HMAC del mail
- * con la ventana de 30 días), así que el que se muestra es exactamente el mismo
- * que acepta el checkout. Sirve para rescatar a mano a quien no recibió el mail.
- */
+/** Los que dejaron su mail para recibir novedades, y si ya compraron. */
 export async function getWelcomeSignups(): Promise<WelcomeSignup[]> {
   const supabase = await db();
   const { data } = await supabase
@@ -689,10 +703,6 @@ export async function getWelcomeSignups(): Promise<WelcomeSignup[]> {
     email: r.email,
     name: r.name,
     created_at: r.created_at,
-    // El código y el porcentaje que ESA persona tiene en su mail: quien se
-    // suscribió antes del cambio recibió uno de 10% y hay que respetárselo.
-    code: codigoEmitido(String(r.email).toLowerCase(), r.created_at),
-    percent: percentEmitido(r.created_at),
     orders: compras.get(String(r.email).toLowerCase()) ?? 0,
   }));
 }

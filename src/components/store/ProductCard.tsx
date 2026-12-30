@@ -1,33 +1,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Product } from '@/lib/types';
+import { calidadDe } from '@/lib/categorias';
 import {
-  applyDiscount,
   availableStock,
   classForBadge,
   cn,
   formatPrice,
 } from '@/lib/utils';
-import { porcentajeTransferencia } from '@/lib/promo-linea';
 
-export function ProductCard({
-  product,
-  transferDiscount,
-}: {
-  product: Product;
-  transferDiscount: number;
-}) {
+export function ProductCard({ product }: { product: Product }) {
   const image = product.images?.[0];
   const sizes = (product.variants ?? []).filter((v) => v.active);
   const inStockSizes = sizes.filter((v) => availableStock(v) > 0);
   const soldOut = inStockSizes.length === 0;
-  const transferPct = porcentajeTransferencia(
-    product.slug,
-    product.transfer_discount !== false,
-    transferDiscount,
-  );
-  const showTransfer = transferPct > 0;
-  const transferPrice = applyDiscount(product.price, transferPct);
   const hasCompare = product.compare_at_price && product.compare_at_price > product.price;
   const off = hasCompare
     ? Math.round((1 - product.price / (product.compare_at_price as number)) * 100)
@@ -62,10 +48,6 @@ export function ProductCard({
               {product.badge}
             </span>
           )}
-          {/* Va antes del -X%: el nombre de la promo vende más que el número. */}
-          {product.promo_label && (
-            <span className="badge bg-gold text-navy shadow-sm">{product.promo_label}</span>
-          )}
           {off > 0 && (
             <span className="badge bg-red-500 text-white shadow-sm">-{off}%</span>
           )}
@@ -86,6 +68,11 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
+        {calidadDe(product) && (
+          <span className="mb-1 text-[11px] font-bold uppercase tracking-wide text-navy/45">
+            {calidadDe(product)}
+          </span>
+        )}
         <h3 className="text-sm font-bold leading-tight text-navy line-clamp-2">{product.name}</h3>
 
         <div className="mt-2 flex items-baseline gap-2">
@@ -96,12 +83,6 @@ export function ProductCard({
             </span>
           )}
         </div>
-
-        {showTransfer && (
-          <p className="mt-1 text-xs font-semibold text-celeste-bright">
-            <span className="text-navy/70">{formatPrice(transferPrice)}</span> por transferencia
-          </p>
-        )}
 
         {sizes.length > 0 && !product.mystery_box && (
           <div className="mt-3 flex flex-wrap gap-1">

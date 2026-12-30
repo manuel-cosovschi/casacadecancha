@@ -11,47 +11,42 @@ export type RangeKey =
   | 'last_month'
   | 'all';
 
-export function resolveRange(key: RangeKey): { from: Date; to: Date; label: string } {
-  const now = new Date();
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const endOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+/** Argentina no cambia la hora: siempre tres horas menos que UTC. */
+const AR_MS = 3 * 3600_000;
+/** El día (AAAA-MM-DD) en hora argentina. El servidor corre en UTC. */
+export const diaAR = (d: Date | string) => new Date(new Date(d).getTime() - AR_MS).toISOString().slice(0, 10);
 
+export function resolveRange(key: RangeKey): { from: Date; to: Date; label: string } {
+  const [y, m, d] = diaAR(new Date()).split('-').map(Number);
+  const inicio = (yy: number, mm: number, dd: number) => new Date(Date.UTC(yy, mm - 1, dd) + AR_MS);
+  const fin = (yy: number, mm: number, dd: number) => new Date(inicio(yy, mm, dd + 1).getTime() - 1);
+  const hasta = fin(y, m, d);
   switch (key) {
     case 'today':
-      return { from: startOfDay(now), to: endOfDay(now), label: 'Hoy' };
-    case 'yesterday': {
-      const y = new Date(now);
-      y.setDate(y.getDate() - 1);
-      return { from: startOfDay(y), to: endOfDay(y), label: 'Ayer' };
-    }
-    case 'last7': {
-      const f = new Date(now);
-      f.setDate(f.getDate() - 6);
-      return { from: startOfDay(f), to: endOfDay(now), label: 'Últimos 7 días' };
-    }
-    case 'last30': {
-      const f = new Date(now);
-      f.setDate(f.getDate() - 29);
-      return { from: startOfDay(f), to: endOfDay(now), label: 'Últimos 30 días' };
-    }
+      return { from: inicio(y, m, d), to: hasta, label: 'Hoy' };
+    case 'yesterday':
+      return { from: inicio(y, m, d - 1), to: fin(y, m, d - 1), label: 'Ayer' };
+    case 'last7':
+      return { from: inicio(y, m, d - 6), to: hasta, label: 'Últimos 7 días' };
+    case 'last30':
+      return { from: inicio(y, m, d - 29), to: hasta, label: 'Últimos 30 días' };
     case 'this_month':
-      return {
-        from: new Date(now.getFullYear(), now.getMonth(), 1),
-        to: endOfDay(now),
-        label: 'Este mes',
-      };
+      return { from: inicio(y, m, 1), to: hasta, label: 'Este mes' };
     case 'all':
       // Desde el día 1: arrancamos bien atrás para incluir todo el historial.
-      return { from: new Date(2000, 0, 1), to: endOfDay(now), label: 'Desde el inicio' };
+      return { from: inicio(2000, 1, 1), to: hasta, label: 'Desde el inicio' };
     case 'last_month':
-      return {
-        from: new Date(now.getFullYear(), now.getMonth() - 1, 1),
-        to: new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999),
-        label: 'Mes anterior',
-      };
+      return { from: inicio(y, m - 1, 1), to: fin(y, m, 0), label: 'Mes anterior' };
   }
 }
+
+const EQUIPOS =
+  /argentina|brasil|barcelona|jap[oó]n|river|boca|newcastle|ajax|liverpool|real madrid|juventus|milan|arsenal|chelsea|noruega|racing|roma|psg|inter miami|inter|espa[nñ]a|francia|alemania|italia|uruguay|manchester \w+|san lorenzo|independiente/i;
+/** El equipo sale del nombre del producto: no hay un campo aparte que mantener. */
+const equipoDe = (nombre: string) => {
+  const e = nombre.match(EQUIPOS)?.[0].toLowerCase();
+  return e ? e.replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : null;
+};
 
 const PAID_STATES = ['paid'];
 
@@ -71,12 +66,22 @@ export interface DashboardMetrics {
   grossMargin: number;
   adSpend: number;
   expensesTotal: number;
+  onlineRevenue: number;
+  storeRevenue: number;
+  discounts: number;
+  cashRevenue: number;
+  transferRevenue: number;
+  /** Comisiones más la parte del sueldo que paga Casaca (nunca la de Agave). */
+  commissions: number;
+  salaryCasaca: number;
+  byTeam: { name: string; units: number }[];
   giftsCost: number;
   netProfit: number;
   cpa: number;
   roas: number;
   mer: number;
   newCustomers: number;
+  /** Productos publicados que se quedaron sin ninguna unidad. */
   lowStockCount: number;
   // series
   byDay: { date: string; revenue: number; orders: number; profit: number }[];
@@ -103,6 +108,14 @@ const empty = (label: string): DashboardMetrics => ({
   grossMargin: 0,
   adSpend: 0,
   expensesTotal: 0,
+  onlineRevenue: 0,
+  storeRevenue: 0,
+  discounts: 0,
+  cashRevenue: 0,
+  transferRevenue: 0,
+  commissions: 0,
+  salaryCasaca: 0,
+  byTeam: [],
   giftsCost: 0,
   netProfit: 0,
   cpa: 0,
@@ -145,18 +158,18 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
   const owner = profile ? isOwnerRole(profile.role) : false;
   const empties = { data: [] as any[] };
 
-  const [{ data: ordersData }, { data: expensesData }, { data: adsData }, { data: lowStock }, { data: encargosData }, { data: giftsData }] =
+  const [{ data: ordersData }, { data: expensesData }, { data: adsData }, { data: lowStock }, { data: encargosData }, { data: giftsData }, { data: comisionesData }, { data: jornadasData }] =
     await Promise.all([
       owner
         ? supabase.from('orders').select('*, order_items(*)').gte('created_at', fromIso).lte('created_at', toIso)
         : Promise.resolve(empties),
       owner
-        ? supabase.from('expenses').select('amount, category').gte('date', from.toISOString().slice(0, 10)).lte('date', to.toISOString().slice(0, 10))
+        ? supabase.from('expenses').select('amount, category').gte('date', diaAR(from)).lte('date', diaAR(to))
         : Promise.resolve(empties),
       owner
-        ? supabase.from('ad_metrics').select('spend, revenue').gte('date', from.toISOString().slice(0, 10)).lte('date', to.toISOString().slice(0, 10))
+        ? supabase.from('ad_metrics').select('spend, revenue').gte('date', diaAR(from)).lte('date', diaAR(to))
         : Promise.resolve(empties),
-      owner ? supabase.from('variant_stock').select('low_stock').eq('low_stock', true) : Promise.resolve(empties),
+      owner ? supabase.from('products').select('product_variants(stock_physical, stock_reserved, encargo_reserved)').eq('active', true) : Promise.resolve(empties),
       supabase
         .from('encargos')
         .select('paid, payment_status, paid_amount, status, created_at, items:encargo_items(product, size, quantity, sale_price, unit_cost)')
@@ -169,6 +182,12 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
         .eq('seller_id', sid)
         .gte('created_at', fromIso)
         .lte('created_at', toIso),
+      owner
+        ? supabase.from('comisiones').select('amount').gte('created_at', fromIso).lte('created_at', toIso)
+        : Promise.resolve(empties),
+      owner
+        ? supabase.from('caja_jornadas').select('salary_casaca').gte('opened_at', fromIso).lte('opened_at', toIso)
+        : Promise.resolve(empties),
     ]);
 
   const orders = (ordersData ?? []) as Order[];
@@ -182,14 +201,19 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
 
   for (const o of orders) {
     const isPaid = PAID_STATES.includes(o.payment_status);
-    const isCancelled = ['cancelled', 'rejected'].includes(o.payment_status) || o.order_status === 'cancelled';
+    const isCancelled = ['cancelled', 'rejected', 'refunded'].includes(o.payment_status) || o.order_status === 'cancelled';
     result.orders += 1;
-    result.grossRevenue += Number(o.subtotal) || 0;
+    if (!isCancelled) result.grossRevenue += Number(o.subtotal) || 0;
 
     if (isPaid) {
       result.paidOrders += 1;
       result.collectedRevenue += Number(o.total) || 0;
       result.cogs += Number(o.estimated_cost) || 0;
+      result.discounts += Number(o.discount) || 0;
+      if (o.jornada_id) result.storeRevenue += Number(o.total) || 0;
+      else result.onlineRevenue += Number(o.total) || 0;
+      if (o.payment_method === 'cash') result.cashRevenue += Number(o.total) || 0;
+      if (o.payment_method === 'transfer') result.transferRevenue += Number(o.total) || 0;
     } else if (!isCancelled) {
       result.pendingOrders += 1;
       result.pendingRevenue += Number(o.total) || 0;
@@ -200,7 +224,7 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
     statusMap.set(o.order_status, (statusMap.get(o.order_status) || 0) + 1);
 
     if (isPaid) {
-      const day = o.created_at.slice(0, 10);
+      const day = diaAR(o.created_at);
       const profit = (Number(o.total) || 0) - (Number(o.estimated_cost) || 0);
       const dm = dayMap.get(day) || { revenue: 0, orders: 0, profit: 0 };
       dm.revenue += Number(o.total) || 0;
@@ -220,7 +244,8 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
         const pm = productMap.get(name) || { units: 0, revenue: 0, profit: 0 };
         pm.units += item.quantity;
         pm.revenue += Number(item.subtotal) || 0;
-        pm.profit += (Number(item.unit_price) - Number(item.unit_cost)) * item.quantity;
+        // Sobre lo cobrado: `subtotal` ya tiene descontada la promo.
+        pm.profit += (Number(item.subtotal) || 0) - (Number(item.unit_cost) || 0) * item.quantity;
         productMap.set(name, pm);
       }
     }
@@ -247,7 +272,7 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
       result.collectedRevenue += rev * f;
       result.cogs += cost * f;
       result.unitsSold += units;
-      const day = (e.created_at || '').slice(0, 10);
+      const day = diaAR(e.created_at);
       const dm = dayMap.get(day) || { revenue: 0, orders: 0, profit: 0 };
       dm.revenue += rev * f;
       dm.orders += 1;
@@ -272,8 +297,16 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
 
   result.adSpend = (adsData ?? []).reduce((acc, a) => acc + (Number(a.spend) || 0), 0);
   const adRevenue = (adsData ?? []).reduce((acc, a) => acc + (Number(a.revenue) || 0), 0);
-  result.expensesTotal = (expensesData ?? []).reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-  result.lowStockCount = (lowStock ?? []).length;
+  // El sueldo y las comisiones se cuentan el día que se trabajan. Cuando se pagan
+  // queda un gasto asentado, que acá se saltea para no restarlos dos veces.
+  result.expensesTotal = (expensesData ?? [])
+    .filter((e) => e.category !== 'Sueldos y comisiones')
+    .reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+  result.commissions = (comisionesData ?? []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+  result.salaryCasaca = (jornadasData ?? []).reduce((acc, j) => acc + (Number(j.salary_casaca) || 0), 0);
+  result.lowStockCount = ((lowStock ?? []) as any[]).filter((p) =>
+    p.product_variants.every((v: any) => v.stock_physical - v.stock_reserved - v.encargo_reserved <= 0),
+  ).length;
 
   result.giftsCost = (giftsData ?? []).reduce(
     (acc, g: any) => acc + (Number(g.unit_cost) || 0) * (g.quantity || 0),
@@ -281,7 +314,12 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
   );
 
   result.grossMargin = result.collectedRevenue - result.cogs;
-  result.netProfit = result.grossMargin - result.adSpend - result.expensesTotal - result.giftsCost;
+  result.netProfit = result.grossMargin -
+    result.commissions -
+    result.salaryCasaca -
+    result.adSpend -
+    result.expensesTotal -
+    result.giftsCost;
   result.averageTicket = result.paidOrders > 0 ? result.collectedRevenue / result.paidOrders : 0;
   result.cpa = result.paidOrders > 0 ? result.adSpend / result.paidOrders : 0;
   result.roas = result.adSpend > 0 ? adRevenue / result.adSpend : 0;
@@ -299,6 +337,12 @@ export async function getDashboardMetrics(key: RangeKey): Promise<DashboardMetri
     .sort((a, b) => b.total - a.total)
     .slice(0, 8);
   result.byStatus = Array.from(statusMap.entries()).map(([status, count]) => ({ status, count }));
+  const equipos = new Map<string, number>();
+  for (const [name, v] of productMap) {
+    const e = equipoDe(name);
+    if (e) equipos.set(e, (equipos.get(e) || 0) + v.units);
+  }
+  result.byTeam = [...equipos].map(([name, units]) => ({ name, units })).sort((a, b) => b.units - a.units).slice(0, 8);
   result.topProducts = Array.from(productMap.entries())
     .map(([name, v]) => ({ name, ...v }))
     .sort((a, b) => b.revenue - a.revenue)

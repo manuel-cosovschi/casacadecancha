@@ -147,198 +147,6 @@ ${ESTILOS}</head>
 
 /* ------------------------------------------------------------------ */
 
-export interface EjemploPrecio {
-  name: string;
-  antes: number;
-  ahora: number;
-}
-
-/**
- * Los ejemplos que van en el mail de baja de precios, con el precio de antes REAL.
- *
- * Están escritos y no calculados a propósito. La baja se redondeó para abajo al
- * múltiplo de $500, así que dividir el precio nuevo por 0,95 no devuelve el
- * viejo: la Japón quedó en $61.500 y esa cuenta da $64.737, no los $65.000 que
- * costaba. Un "antes" inventado en un mail es de las pocas cosas que un cliente
- * puede verificar y no perdonar.
- */
-export const EJEMPLOS_BAJA_PRECIOS: EjemploPrecio[] = [
-  { name: 'Camiseta Japón Titular 26/27', antes: 65_000, ahora: 61_500 },
-  { name: 'Camiseta Boca Titular 25/26 Paredes', antes: 62_000, ahora: 58_500 },
-  { name: 'Camiseta Brasil 2002 Ronaldo', antes: 50_000, ahora: 47_500 },
-  { name: 'Camiseta Argentina Titular 2026', antes: 45_000, ahora: 42_500 },
-];
-
-export const ASUNTO_BAJA_PRECIOS = 'Bajamos los precios 👇';
-
-/** Cuerpo del aviso de baja de precios. */
-export function avisoBajaPreciosHtml(nombre: string, ejemplos: EjemploPrecio[]): string {
-  const primerNombre = (nombre || '').trim().split(/\s+/)[0] || '';
-  const filas = ejemplos
-    .map(
-      (e) => `<tr>
-        <td class="cdc-tx" style="padding:9px 12px 9px 0;font-family:${FUENTE};font-size:14px;color:${NAVY};line-height:1.35">${e.name}</td>
-        <td style="padding:9px 0;text-align:right;white-space:nowrap;vertical-align:top">
-          <span style="font-family:${FUENTE};font-size:13px;color:${TACHADO};text-decoration:line-through">${formatPrice(e.antes)}</span><br>
-          <strong class="cdc-tx" style="font-family:${FUENTE};font-size:16px;color:${NAVY}">${formatPrice(e.ahora)}</strong>
-        </td>
-      </tr>`,
-    )
-    .join('');
-
-  const cuerpo = `
-    <tr><td class="cdc-pad" style="padding:32px 34px 0;text-align:center">
-      <p class="cdc-tx2" style="margin:0 0 6px;font-family:${FUENTE};font-size:11px;letter-spacing:2px;color:${GRIS}">BAJAMOS EL PRECIO</p>
-      <h1 class="cdc-tx cdc-h1" style="margin:0 0 16px;font-family:${FUENTE};font-size:30px;font-weight:800;color:${NAVY};line-height:1.15;text-transform:uppercase">
-        Bajamos los precios${primerNombre ? `, ${primerNombre}` : ''}
-      </h1>
-      <p class="cdc-tx2" style="margin:0 0 26px;font-family:${FUENTE};font-size:16px;line-height:1.65;color:${GRIS}">
-        Bajamos el precio de <strong class="cdc-tx" style="color:${NAVY}">todas las camisetas</strong> de la página.
-        No es una promo con fecha ni un descuento que se vence: <strong class="cdc-tx" style="color:${NAVY}">es el precio nuevo</strong>, y queda así.
-      </p>
-      ${boton('Ver todas las camisetas', `${SITE}/camisetas`)}
-    </td></tr>
-
-    <tr><td class="cdc-pad" style="padding:30px 34px 0">
-      ${subtitulo('Algunos ejemplos')}
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${filas}</table>
-    </td></tr>
-
-    <tr><td class="cdc-pad" style="padding:0 34px 34px">
-      ${separador()}
-      <p class="cdc-tx2" style="margin:0;font-family:${FUENTE};font-size:14px;line-height:1.65;color:${GRIS};text-align:center">
-        Si tenés tu código de bienvenida sin usar, ahora <strong class="cdc-tx" style="color:${NAVY}">se suma</strong> al
-        precio nuevo y también a las camisetas que estén en promo.
-      </p>
-    </td></tr>`;
-
-  return envoltorio(cuerpo, 'Bajamos el precio de todas las camisetas. Es el precio nuevo, no una promo.');
-}
-
-/* ------------------------------------------------------------------ */
-
-/**
- * El mail de bienvenida al carnet: acá está su número de socio.
- *
- * El número es lo único que no puede faltar. Es lo que convierte una cuota en
- * pertenecer a algo, y es el dato que la gente saca captura y manda al grupo.
- */
-export function bienvenidaSocioHtml(p: {
-  nombre: string | null;
-  numero: number;
-  fundador: boolean;
-  percent: number;
-  pagaHasta: string;
-}): string {
-  const primerNombre = (p.nombre || '').trim().split(/\s+/)[0] || '';
-  const hasta = new Date(p.pagaHasta).toLocaleDateString('es-AR', {
-    day: 'numeric',
-    month: 'long',
-  });
-
-  const cuerpo = `
-    <tr><td class="cdc-pad" style="padding:32px 34px 0;text-align:center">
-      <p class="cdc-tx2" style="margin:0 0 6px;font-family:${FUENTE};font-size:11px;letter-spacing:2px;color:${GRIS}">YA SOS SOCIO</p>
-      <h1 class="cdc-tx cdc-h1" style="margin:0 0 16px;font-family:${FUENTE};font-size:30px;font-weight:800;color:${NAVY};line-height:1.15;text-transform:uppercase">
-        Bienvenido${primerNombre ? `, ${primerNombre}` : ''}
-      </h1>
-
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 24px">
-        <tr><td style="background:${NAVY};border-radius:14px;padding:22px 40px;text-align:center">
-          <p style="margin:0 0 4px;font-family:${FUENTE};font-size:11px;letter-spacing:2px;color:#8CC8E8">SOCIO CASACA</p>
-          <p style="margin:0;font-family:${FUENTE};font-size:38px;font-weight:800;color:${CREMA};line-height:1">
-            N° ${String(p.numero).padStart(3, '0')}
-          </p>
-          ${
-            p.fundador
-              ? `<p style="margin:8px 0 0;font-family:${FUENTE};font-size:11px;font-weight:700;letter-spacing:1px;color:#8CC8E8">SOCIO FUNDADOR</p>`
-              : ''
-          }
-        </td></tr>
-      </table>
-
-      <p class="cdc-tx2" style="margin:0 0 26px;font-family:${FUENTE};font-size:16px;line-height:1.65;color:${GRIS}">
-        Tenés <strong class="cdc-tx" style="color:${NAVY}">${p.percent}% en todo</strong> y el
-        <strong class="cdc-tx" style="color:${NAVY}">envío sin cargo en Mar del Plata</strong>.
-        No hace falta ningún código: entrá al checkout con este mismo mail y se aplica solo.
-      </p>
-      ${boton('Ver las camisetas', `${SITE}/camisetas`)}
-    </td></tr>
-
-    <tr><td class="cdc-pad" style="padding:30px 34px 34px">
-      ${separador()}
-      <p class="cdc-tx2" style="margin:0;font-family:${FUENTE};font-size:14px;line-height:1.65;color:${GRIS};text-align:center">
-        Tu carnet está al día hasta el <strong class="cdc-tx" style="color:${NAVY}">${hasta}</strong>.
-        ${
-          p.fundador
-            ? 'Por ser de los primeros, la cuota te queda congelada aunque después suba.'
-            : ''
-        }
-      </p>
-    </td></tr>`;
-
-  return envoltorio(
-    cuerpo,
-    `Sos el Socio N° ${String(p.numero).padStart(3, '0')}. Ya tenés ${p.percent}% en todo y envío sin cargo.`,
-  );
-}
-
-/**
- * El aviso de que la cuota está por vencer.
- *
- * Dice la fecha exacta y qué se pierde, sin dramatizar. Un recordatorio que
- * mete miedo para que la persona pague se siente mal y se nota.
- */
-export function renovacionSocioHtml(p: {
-  nombre: string | null;
-  numero: number | null;
-  percent: number;
-  pagaHasta: string;
-  diasRestantes: number;
-}): string {
-  const primerNombre = (p.nombre || '').trim().split(/\s+/)[0] || '';
-  const hasta = new Date(p.pagaHasta).toLocaleDateString('es-AR', {
-    day: 'numeric',
-    month: 'long',
-  });
-  const vencido = p.diasRestantes < 0;
-  const cuando =
-    p.diasRestantes < 0
-      ? 'se te venció'
-      : p.diasRestantes === 0
-        ? 'se te vence hoy'
-        : p.diasRestantes === 1
-          ? 'se te vence mañana'
-          : `se te vence en ${p.diasRestantes} días`;
-
-  const cuerpo = `
-    <tr><td class="cdc-pad" style="padding:32px 34px 0;text-align:center">
-      <p class="cdc-tx2" style="margin:0 0 6px;font-family:${FUENTE};font-size:11px;letter-spacing:2px;color:${GRIS}">
-        ${p.numero ? `SOCIO N° ${String(p.numero).padStart(3, '0')}` : 'SOCIO CASACA'}
-      </p>
-      <h1 class="cdc-tx cdc-h1" style="margin:0 0 16px;font-family:${FUENTE};font-size:30px;font-weight:800;color:${NAVY};line-height:1.15;text-transform:uppercase">
-        ${vencido ? 'Se te venció el carnet' : 'Se te vence el carnet'}
-      </h1>
-      <p class="cdc-tx2" style="margin:0 0 26px;font-family:${FUENTE};font-size:16px;line-height:1.65;color:${GRIS}">
-        ${primerNombre ? `${primerNombre}, tu` : 'Tu'} carnet ${cuando}
-        ${vencido ? `el ${hasta}` : `— el ${hasta}`}. Renovándolo seguís con
-        <strong class="cdc-tx" style="color:${NAVY}">${p.percent}% en todo</strong> y el envío sin
-        cargo en Mar del Plata.
-      </p>
-      ${boton('Renovar el carnet', `${SITE}/socio`)}
-    </td></tr>
-
-    <tr><td class="cdc-pad" style="padding:30px 34px 34px">
-      ${separador()}
-      <p class="cdc-tx2" style="margin:0;font-family:${FUENTE};font-size:14px;line-height:1.65;color:${GRIS};text-align:center">
-        Si preferís no seguir, no tenés que hacer nada: no se te cobra de nuevo y tu número de socio
-        queda guardado por si volvés.
-      </p>
-    </td></tr>`;
-
-  return envoltorio(cuerpo, `Tu carnet de socio ${cuando}.`);
-}
-
 /* ------------------------------------------------------------------ */
 
 /** Una camiseta como sale en el mail, con su ficha. */
@@ -401,9 +209,9 @@ function ficha(i: ItemPromoMail): string {
 }
 
 /**
- * El mail de una promo, una baja puntual o un cupón.
+ * El mail de una promo o una baja puntual.
  *
- * Sirve para los tres casos porque son el mismo mail con distinta volanta. Los
+ * Sirve para los dos casos porque son el mismo mail con distinta volanta. Los
  * datos entran ya resueltos desde la acción, que los lee de la fuente de verdad
  * de cada una: escribir los precios acá a mano sería pedir que un lunes salga
  * un mail con el precio de la semana pasada.
@@ -417,28 +225,10 @@ export function promoSemanaHtml(p: {
   /** Vacío cuando el aviso no vence: una baja de precio no tiene fecha. */
   hasta?: string;
   items?: ItemPromoMail[];
-  codigo?: string;
-  monto?: number;
-  minimo?: number;
   /** Los "Además sumás" de abajo. Salen de la configuración real de la tienda. */
   extras?: string[];
 }): string {
   const primerNombre = (p.nombre || '').trim().split(/\s+/)[0] || '';
-
-  const bloqueCupon = p.codigo
-    ? `
-    <tr><td class="cdc-pad" style="padding:0 34px 26px">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:${NAVY};border-radius:14px">
-        <tr><td style="padding:24px;text-align:center">
-          <p style="margin:0 0 8px;font-family:${FUENTE};font-size:11px;letter-spacing:2px;color:rgba(246,241,232,.65)">PONELO AL FINALIZAR LA COMPRA</p>
-          <p style="margin:0 0 10px;font-family:${FUENTE};font-size:30px;font-weight:800;letter-spacing:4px;color:${CELESTE}">${p.codigo}</p>
-          <p style="margin:0;font-family:${FUENTE};font-size:15px;color:${CREMA};line-height:1.5">
-            ${p.monto ? `<strong>${formatPrice(p.monto)}</strong> de descuento` : 'Descuento'}${p.minimo ? ` en compras desde ${formatPrice(p.minimo)}` : ''}
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>`
-    : '';
 
   const fichas = (p.items ?? []).map(ficha).join('');
 
@@ -482,7 +272,6 @@ export function promoSemanaHtml(p: {
     </td></tr>
 
     <tr><td style="height:30px"></td></tr>
-    ${bloqueCupon}
     ${bloqueFichas}
     ${bloqueExtras}
 

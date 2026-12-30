@@ -1,7 +1,6 @@
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/supabase/server';
+import { createPublicClient } from '@/lib/supabase/public';
 import { estaAgotado, vaEnLaVidriera } from '@/lib/utils';
-import { withSalePricing } from '@/lib/sale';
-import { withPromoLinea, admiteSaleDelCatalogo } from '@/lib/promo-linea';
 import { compararTalles } from '@/lib/talles';
 import type { Collection, FAQ, Product } from '@/lib/types';
 
@@ -27,7 +26,7 @@ import type { Collection, FAQ, Product } from '@/lib/types';
  * consulta entera termina tipada como error.
  */
 const PRODUCT_SELECT =
-  'id,name,slug,short_description,description,price,compare_at_price,category_id,material,fabric,care,badge,active,featured,allow_backorder,hide_when_out_of_stock,sort_order,seo_title,seo_description,created_at,updated_at,transfer_discount,preorder,mystery_box,mystery_qty,images:product_images(*),variants:product_variants(id,product_id,size,color,model,sku,stock_physical,stock_reserved,stock_minimum,variant_price,active,sort_order,created_at,encargo_reserved)';
+  'id,name,slug,short_description,description,price,compare_at_price,category_id,material,fabric,care,badge,active,featured,allow_backorder,hide_when_out_of_stock,sort_order,seo_title,seo_description,created_at,updated_at,commercial_category,promo_eligible,preorder,mystery_box,mystery_qty,images:product_images(*),variants:product_variants(id,product_id,size,color,model,sku,stock_physical,stock_reserved,stock_minimum,variant_price,active,sort_order,created_at,encargo_reserved)';
 
 /**
  * Pasa las filas que vuelven de la base a productos de la tienda.
@@ -38,7 +37,8 @@ const PRODUCT_SELECT =
  * que queremos. Ninguna pantalla de la tienda los muestra.
  */
 function aProductos(data: unknown): Product[] {
-  return ((data ?? []) as Product[]).map(sortProduct);
+  // Sin foto no se lista: nadie compra lo que no ve. En la caja sí se puede vender.
+  return ((data ?? []) as Product[]).filter((p) => p.images?.length).map(sortProduct);
 }
 
 /**
@@ -53,29 +53,18 @@ function aVidriera(data: unknown): Product[] {
   return aProductos(data).filter(vaEnLaVidriera);
 }
 
-/**
- * Ordena imágenes y talles, y aplica las promos vigentes. Es el único punto por
- * el que el storefront lee productos, así que alcanza con descontar acá para
- * que el precio de promo salga igual en el catálogo, la ficha y el carrito.
- *
- * Primero la promo de línea (precio fijo) y después la del catálogo
- * (porcentaje), en ese orden: si estuviera al revés, el precio fijo pisaría el
- * porcentaje y la promo del sitio no se notaría en esos productos.
- */
+/** Ordena imágenes y talles. El precio es el de la base, tal cual. */
 function sortProduct(p: Product): Product {
   if (p.images) p.images.sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order);
   // Por el talle y no por `sort_order`: ese número se escribe a mano y una
   // variante creada sin tocarlo se iba al principio de la lista.
   if (p.variants) p.variants.sort((a, b) => compararTalles(a.size, b.size));
-  const conPromo = withPromoLinea(p);
-  // Mismo criterio que usa `createOrder` al cobrar: si la promo está en el piso,
-  // el porcentaje del catálogo no se le apila encima.
-  return admiteSaleDelCatalogo(p.slug) ? withSalePricing(conPromo) : conPromo;
+  return p;
 }
 
 export async function getActiveProducts(limit = 24): Promise<Product[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -89,7 +78,7 @@ export async function getActiveProducts(limit = 24): Promise<Product[]> {
 /** Productos activos que tienen al menos un talle con stock disponible. Devuelve todos. */
 export async function getInStockProducts(limit = 100): Promise<Product[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -105,7 +94,7 @@ export async function getInStockProducts(limit = 100): Promise<Product[]> {
 
 export async function getFeaturedProduct(): Promise<Product | null> {
   if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -127,7 +116,7 @@ export async function getFeaturedProduct(): Promise<Product | null> {
  */
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -143,7 +132,7 @@ export async function getRelatedProducts(
   limit = 4,
 ): Promise<Product[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   let q = supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -157,7 +146,7 @@ export async function getRelatedProducts(
 
 export async function getProductsByCategorySlug(slug: string): Promise<Product[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: cat } = await supabase
     .from('categories')
     .select('id')
@@ -176,7 +165,7 @@ export async function getProductsByCategorySlug(slug: string): Promise<Product[]
 /** Productos activos en preventa (los que están por llegar). */
 export async function getPreorderProducts(limit = 8): Promise<Product[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -191,7 +180,7 @@ export async function getPreorderProducts(limit = 8): Promise<Product[]> {
 /** Las Mystery Box activas, ordenadas por precio (menor a mayor). */
 export async function getMysteryBoxes(): Promise<Product[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -203,7 +192,7 @@ export async function getMysteryBoxes(): Promise<Product[]> {
 
 export async function getActiveCollections(): Promise<Collection[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('collections')
     .select('*')
@@ -217,7 +206,7 @@ export async function getProductsByCollectionSlug(slug: string): Promise<{
   products: Product[];
 }> {
   if (!isSupabaseConfigured()) return { collection: null, products: [] };
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: collection } = await supabase
     .from('collections')
     .select('*')
@@ -243,7 +232,7 @@ export async function getProductsByCollectionSlug(slug: string): Promise<{
 
 export async function getFAQs(): Promise<FAQ[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from('faqs')
     .select('*')

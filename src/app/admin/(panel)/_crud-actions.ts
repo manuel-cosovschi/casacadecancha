@@ -198,9 +198,11 @@ export async function updateUserRole(userId: string, role: string): Promise<Resu
     return { error: 'Sólo owner/admin pueden cambiar roles.' };
   }
   const supabase = await createClient();
-  const { error } = await supabase.from('profiles').update({ role }).eq('id', userId);
-  if (error) return { error: error.message };
-  await logActivity('update_role', 'profile', userId, { role });
+  if (!['owner', 'admin', 'seller', 'operator', 'viewer', 'customer'].includes(role)) {
+    return { error: 'Ese rol no existe.' };
+  }
+  const { error } = await supabase.rpc('admin_asignar_rol', { p_user: userId, p_role: role });
+  if (error) return { error: 'No se pudo cambiar el rol.' };
   revalidatePath('/admin/usuarios');
   return { ok: true };
 }

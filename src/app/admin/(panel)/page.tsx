@@ -59,8 +59,15 @@ export default async function DashboardPage({
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <StatCard label="Facturación bruta" value={formatPrice(m.grossRevenue)} />
         <StatCard label="Ventas cobradas" value={formatPrice(m.collectedRevenue)} accent="green" />
+        <StatCard label="Ventas online" value={formatPrice(m.onlineRevenue)} />
+        <StatCard label="Ventas presenciales" value={formatPrice(m.storeRevenue)} />
+        <StatCard label="Efectivo" value={formatPrice(m.cashRevenue)} />
+        <StatCard label="Transferencias" value={formatPrice(m.transferRevenue)} />
         <StatCard label="Ventas pendientes" value={formatPrice(m.pendingRevenue)} accent="amber" />
         <StatCard label="Ganancia neta est." value={formatPrice(m.netProfit)} accent={m.netProfit >= 0 ? 'green' : 'red'} />
+        <StatCard label="Descuentos dados" value={formatPrice(m.discounts)} />
+        <StatCard label="Comisiones" value={formatPrice(m.commissions)} />
+        <StatCard label="Sueldo parte Casaca" value={formatPrice(m.salaryCasaca)} />
         <StatCard label="Pedidos" value={String(m.orders)} hint={`${m.paidOrders} pagados`} />
         <StatCard label="Pedidos pendientes" value={String(m.pendingOrders)} accent="amber" />
         <StatCard label="Pedidos entregados" value={String(m.deliveredOrders)} />
@@ -73,11 +80,25 @@ export default async function DashboardPage({
         <StatCard label="CPA" value={formatPrice(m.cpa)} hint="Costo por adquisición" />
         <StatCard label="ROAS" value={m.roas.toFixed(2)} hint="Retorno sobre Ads" />
         <StatCard label="MER" value={m.mer.toFixed(2)} hint="Eficiencia de marketing" />
-        <StatCard label="Bajo stock" value={String(m.lowStockCount)} accent={m.lowStockCount > 0 ? 'amber' : 'navy'} />
+        <StatCard label="Publicados sin stock" value={String(m.lowStockCount)} accent={m.lowStockCount > 0 ? 'amber' : 'navy'} />
         <StatCard label="Otros gastos" value={formatPrice(m.expensesTotal)} />
       </div>
 
       <DashboardCharts metrics={m} />
+
+      {m.byTeam.length > 0 && (
+        <div className="card mt-5 p-5">
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-navy/60">Equipos más vendidos</h2>
+          <ol className="grid gap-x-8 text-sm sm:grid-cols-2">
+            {m.byTeam.map((e) => (
+              <li key={e.name} className="flex justify-between border-t border-navy/5 py-2">
+                <span className="font-medium">{e.name}</span>
+                <span>{e.units}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       {m.topProducts.length > 0 && (
         <div className="card mt-5 p-5">

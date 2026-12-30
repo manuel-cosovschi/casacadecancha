@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/admin/ui';
+import { getComercial } from '@/lib/comercial';
 import { ProductForm } from '../ProductForm';
 import { VariantsManager } from '../VariantsManager';
 import { ImagesManager } from '../ImagesManager';
@@ -43,7 +44,7 @@ export default async function EditProductPage({
         }
       />
 
-      <ProductForm product={product} categories={categories as any} />
+      <ProductForm comerciales={(await getComercial()).categories} product={product} categories={categories as any} />
       <VariantsManager productId={product.id} variants={variants} />
       <ImagesManager productId={product.id} images={images} />
 

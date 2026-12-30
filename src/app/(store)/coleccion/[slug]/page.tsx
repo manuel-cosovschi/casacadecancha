@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { ProductGrid } from '@/components/store/ProductGrid';
 import { CollectionArt } from '@/components/store/CollectionArt';
 import { getProductsByCollectionSlug } from '@/lib/queries';
-import { getTransferDiscount } from '@/lib/store-helpers';
 
 export async function generateMetadata({
   params,
@@ -25,10 +24,7 @@ export default async function CollectionPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [{ collection, products }, transferDiscount] = await Promise.all([
-    getProductsByCollectionSlug(slug),
-    getTransferDiscount(),
-  ]);
+  const { collection, products } = await getProductsByCollectionSlug(slug);
   // Link viejo de una colección despublicada/inexistente: en vez de 404, al catálogo.
   if (!collection) redirect('/camisetas');
   return (
@@ -53,7 +49,6 @@ export default async function CollectionPage({
       <ProductGrid
         title={`${products.length} producto${products.length === 1 ? '' : 's'}`}
         products={products}
-        transferDiscount={transferDiscount}
       />
     </>
   );

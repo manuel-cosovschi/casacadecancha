@@ -8,68 +8,13 @@ import type { OrderStatus, PaymentStatus } from '@/lib/types';
 
 type Result = { ok?: boolean; error?: string };
 
-/**
- * Descuenta stock definitivamente: pasa de reservado a físico real.
- * Se usa al confirmar pago o preparar el pedido.
- */
-async function commitStock(orderId: string) {
-  const supabase = await createClient();
-  const { data: items } = await supabase
-    .from('order_items')
-    .select('variant_id, quantity')
-    .eq('order_id', orderId);
-  for (const it of items ?? []) {
-    if (!it.variant_id) continue;
-    const { data: v } = await supabase
-      .from('product_variants')
-      .select('stock_physical, stock_reserved')
-      .eq('id', it.variant_id)
-      .maybeSingle();
-    if (!v) continue;
-    await supabase
-      .from('product_variants')
-      .update({
-        stock_physical: Math.max(0, v.stock_physical - it.quantity),
-        stock_reserved: Math.max(0, v.stock_reserved - it.quantity),
-      })
-      .eq('id', it.variant_id);
-    await supabase.from('inventory_movements').insert({
-      variant_id: it.variant_id,
-      type: 'venta',
-      quantity: it.quantity,
-      reason: 'Venta confirmada',
-      related_order_id: orderId,
-    });
-  }
-}
-
-/** Libera el stock reservado (cancelaciones). */
-async function releaseStock(orderId: string) {
-  const supabase = await createClient();
-  const { data: items } = await supabase
-    .from('order_items')
-    .select('variant_id, quantity')
-    .eq('order_id', orderId);
-  for (const it of items ?? []) {
-    if (!it.variant_id) continue;
-    const { data: v } = await supabase
-      .from('product_variants')
-      .select('stock_reserved')
-      .eq('id', it.variant_id)
-      .maybeSingle();
-    if (!v) continue;
-    await supabase
-      .from('product_variants')
-      .update({ stock_reserved: Math.max(0, v.stock_reserved - it.quantity) })
-      .eq('id', it.variant_id);
-    await supabase.from('inventory_movements').insert({
-      variant_id: it.variant_id,
-      type: 'liberacion',
-      quantity: it.quantity,
-      reason: 'Pedido cancelado',
-      related_order_id: orderId,
-    });
-  }
+/** Lo que rechaza la base, dicho para una persona. */
+function mensaje(raw: string): string {
+  if (raw.includes('SIN_STOCK')) return 'No hay stock para confirmar este pedido.';
+  if (raw.includes('VENTA_COBRADA')) return 'Es una venta de la caja ya cobrada: para deshacerla hay que anularla.';
+  if (raw.includes('VENTA_ANULADA')) return 'Esta venta está anulada.';
+  if (raw.includes('NO_AUTORIZADO')) return 'No tenés permiso para hacer esto.';
+  return raw;
 }
 
 export async function setPaymentStatus(
@@ -85,36 +30,21 @@ export async function setPaymentStatus(
   }
   const supabase = await createClient();
 
-  // Estado anterior para decidir movimientos de stock.
   const { data: prev } = await supabase
     .from('orders')
     .select('payment_status')
     .eq('id', orderId)
     .maybeSingle();
 
-  const { error } = await supabase
-    .from('orders')
-    .update({ payment_status: status })
-    .eq('id', orderId);
-  if (error) return { error: error.message };
+  // El estado, el stock, la caja y la comisión se mueven juntos en la base.
+  const { error } = await supabase.rpc('admin_estado_pago', {
+    p_order: orderId,
+    p_status: status,
+    p_ref: reference || null,
+  });
+  if (error) return { error: mensaje(error.message) };
 
-  await supabase
-    .from('payments')
-    .update({ status, payment_reference: reference || null })
-    .eq('order_id', orderId);
-
-  // Al marcar como pagado por primera vez, descontar stock y avisar al cliente.
-  if (status === 'paid' && prev?.payment_status !== 'paid') {
-    await commitStock(orderId);
-    await sendOrderConfirmation(orderNumber);
-  }
-  // Si se cancela/rechaza un pedido aún no pagado, liberar reservas.
-  if (
-    (status === 'cancelled' || status === 'rejected') &&
-    prev?.payment_status === 'pending_payment'
-  ) {
-    await releaseStock(orderId);
-  }
+  if (status === 'paid' && prev?.payment_status !== 'paid') await sendOrderConfirmation(orderNumber);
 
   await logActivity('payment_status', 'order', orderId, { status });
   revalidatePath(`/admin/pedidos/${orderNumber}`);
@@ -133,10 +63,8 @@ export async function setOrderStatus(
     return { error: (e as Error).message };
   }
   const supabase = await createClient();
-  const { error } = await supabase.from('orders').update({ order_status: status }).eq('id', orderId);
-  if (error) return { error: error.message };
-
-  if (status === 'cancelled') await releaseStock(orderId);
+  const { error } = await supabase.rpc('admin_estado_pedido', { p_order: orderId, p_status: status });
+  if (error) return { error: mensaje(error.message) };
 
   await logActivity('order_status', 'order', orderId, { status });
   revalidatePath(`/admin/pedidos/${orderNumber}`);

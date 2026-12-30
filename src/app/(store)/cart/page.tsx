@@ -3,11 +3,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '@/components/cart/CartProvider';
-import { CartProgress } from '@/components/cart/CartProgress';
+import { CuentaCarrito, PromoAviso } from '@/components/cart/PromoAviso';
 import { formatPrice } from '@/lib/utils';
 
 export default function CartPage() {
-  const { items, subtotal, updateQuantity, removeItem } = useCart();
+  const { items, updateQuantity, removeItem, aviso } = useCart();
 
   return (
     <div className="container-page py-10">
@@ -47,7 +47,7 @@ export default function CartPage() {
                     <div className="mt-auto flex items-center justify-between">
                       <div className="flex items-center rounded-full border border-navy/15">
                         <button
-                          className="px-3 py-1.5 disabled:cursor-not-allowed disabled:text-navy/20"
+                          className="min-h-11 min-w-11 disabled:cursor-not-allowed disabled:text-navy/20"
                           disabled={item.quantity <= 1}
                           aria-label="Restar"
                           onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
@@ -58,7 +58,7 @@ export default function CartPage() {
                         {/* Apagado en el tope: antes el botón andaba pero no hacía
                             nada, que se lee como que la página está rota. */}
                         <button
-                          className="px-3 py-1.5 disabled:cursor-not-allowed disabled:text-navy/20"
+                          className="min-h-11 min-w-11 disabled:cursor-not-allowed disabled:text-navy/20"
                           disabled={item.quantity >= (item.maxStock || 99)}
                           title={
                             item.quantity >= (item.maxStock || 99)
@@ -81,11 +81,9 @@ export default function CartPage() {
 
           <aside className="card h-fit p-5">
             <h2 className="mb-4 text-lg font-bold">Resumen</h2>
-            <CartProgress subtotal={subtotal} className="mb-4" />
-            <div className="flex justify-between border-b border-navy/10 pb-3 text-sm">
-              <span className="text-navy/70">Subtotal</span>
-              <span className="font-semibold">{formatPrice(subtotal)}</span>
-            </div>
+            {aviso && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{aviso}</p>}
+            <PromoAviso className="mb-4" />
+            <CuentaCarrito />
             <p className="mt-3 text-xs text-navy/60">
               El costo de envío se calcula en el checkout.
             </p>

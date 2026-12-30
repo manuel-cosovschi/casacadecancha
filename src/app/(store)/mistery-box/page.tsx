@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { ProductGrid } from '@/components/store/ProductGrid';
 import { getMysteryBoxes } from '@/lib/queries';
-import { getTransferDiscount } from '@/lib/store-helpers';
 
 export const metadata: Metadata = {
   title: 'Mystery Box',
@@ -12,10 +11,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function MisteryBoxPage() {
-  const [boxes, transferDiscount] = await Promise.all([
-    getMysteryBoxes(),
-    getTransferDiscount(),
-  ]);
+  const boxes = await getMysteryBoxes();
 
   return (
     <div>
@@ -47,9 +43,7 @@ export default async function MisteryBoxPage() {
       {boxes.length > 0 ? (
         <ProductGrid
           title="Elegí tu Mystery Box"
-          description="Cuantas más camisetas, mejor el precio por unidad."
           products={boxes}
-          transferDiscount={transferDiscount}
         />
       ) : (
         <div className="container-page py-16 text-center text-navy/50">

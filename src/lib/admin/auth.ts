@@ -33,7 +33,7 @@ export async function getCurrentProfile(): Promise<AdminProfile | null> {
     name: user.email?.split('@')[0] ?? null,
     email: user.email ?? null,
     username: null,
-    role: 'viewer',
+    role: 'customer',
     active: true,
   };
 }
@@ -58,6 +58,8 @@ export async function requireAdmin(): Promise<AdminProfile> {
   if (!profile || !profile.active) {
     redirect('/admin/login');
   }
+  if (profile.role === 'seller') redirect('/vendedor');
+  if (profile.role === 'customer') redirect('/admin/login');
   return profile;
 }
 

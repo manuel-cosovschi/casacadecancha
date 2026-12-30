@@ -1,6 +1,8 @@
 // Tipos de dominio para Casaca de Cancha.
 
-export type UserRole = 'owner' | 'admin' | 'operator' | 'viewer';
+export type UserRole = 'owner' | 'admin' | 'operator' | 'viewer' | 'seller' | 'customer';
+/** Los filtros del catálogo, iguales en la tienda y en la caja. */
+export type FiltroComercial = 'jugador' | 'icon' | 'ninos' | 'pantalones' | 'pelotas';
 export type PaymentMethod = 'transfer' | 'mercadopago' | 'cash' | 'other';
 export type PaymentStatus =
   | 'pending_payment'
@@ -76,18 +78,15 @@ export interface Product {
   featured: boolean;
   allow_backorder: boolean;
   hide_when_out_of_stock: boolean;
-  transfer_discount: boolean;
   sort_order: number;
   seo_title: string | null;
   seo_description: string | null;
   created_at: string;
   updated_at: string;
-  /**
-   * Cartel de promo puesto en tiempo de lectura por `withPromoLinea`. No está
-   * en la base: es solo para pintar el badge, y desaparece solo cuando la
-   * promo vence.
-   */
-  promo_label?: string;
+  /** De qué categoría sale el precio (`commercial_categories.key`). */
+  commercial_category: string | null;
+  /** Si suma para la promo por cantidad. Lo calcula la base. */
+  promo_eligible: boolean;
   images?: ProductImage[];
   variants?: ProductVariant[];
 }
@@ -120,6 +119,8 @@ export interface FAQ {
 
 
 export interface Order {
+  /** Solo las ventas de la caja presencial tienen jornada. */
+  jornada_id?: string | null;
   id: string;
   order_number: string;
   customer_id: string | null;
@@ -219,7 +220,6 @@ export interface HeroSettings {
 
 export interface TransferSettings {
   active: boolean;
-  discount_percent: number;
   alias: string;
   cbu: string;
   holder: string;
@@ -286,8 +286,8 @@ export interface CartItem {
   image: string | null;
   quantity: number;
   maxStock: number;
-  /** Si el producto aplica al descuento por transferencia (default true). */
-  transferEligible?: boolean;
+  /** Si suma para la promo por cantidad. Lo refresca el servidor. */
+  promo?: boolean;
   /** Preventa: se paga la seña (50%) ahora, el resto al recibir. */
   preorder?: boolean;
   /** Aclaración del cliente (ej: preferencias/exclusiones de una Mystery Box). */

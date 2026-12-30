@@ -26,7 +26,7 @@ export default async function ProfitabilityPage({
   const cogs = m.cogs;
   const grossMargin = m.grossMargin;
   const netProfit = m.netProfit;
-  const contributionMargin = grossMargin - m.expensesTotal;
+  const contributionMargin = grossMargin - m.commissions - m.salaryCasaca - m.expensesTotal;
   const marginPct = revenue > 0 ? (netProfit / revenue) * 100 : 0;
   const pendingRevenue = m.pendingRevenue;
   const webRevenue = Math.max(0, m.collectedRevenue - enc.paidRevenue);
@@ -35,16 +35,18 @@ export default async function ProfitabilityPage({
     <div className="space-y-6">
       <PageHeader
         title="Rentabilidad"
-        description={`Período: ${m.label} · Incluye pedidos web y encargos`}
+        description={`Período: ${m.label} · Incluye web, caja y encargos`}
         action={<Suspense><RangeSelector current={key} /></Suspense>}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        <StatCard label="Facturación (web + encargos)" value={formatPrice(revenue)} hint={`Web ${formatPrice(webRevenue)} · Encargos ${formatPrice(enc.paidRevenue)}`} />
+        <StatCard label="Cobrado" value={formatPrice(revenue)} hint={`Web y caja ${formatPrice(webRevenue)} · Encargos ${formatPrice(enc.paidRevenue)}`} />
         <StatCard label="Costo de mercadería" value={formatPrice(cogs)} />
         <StatCard label="Margen bruto" value={formatPrice(grossMargin)} accent="green" />
         <StatCard label="Ganancia neta estimada" value={formatPrice(netProfit)} accent={netProfit >= 0 ? 'green' : 'red'} />
         <StatCard label="Margen de contribución" value={formatPrice(contributionMargin)} />
+        <StatCard label="Comisiones de la vendedora" value={formatPrice(m.commissions)} />
+        <StatCard label="Sueldo parte Casaca" value={formatPrice(m.salaryCasaca)} />
         <StatCard label="Inversión publicitaria" value={formatPrice(m.adSpend)} />
         <StatCard label="Otros gastos" value={formatPrice(m.expensesTotal)} />
         <StatCard label="Regalos (pérdida)" value={formatPrice(m.giftsCost)} accent={m.giftsCost > 0 ? 'red' : undefined} />

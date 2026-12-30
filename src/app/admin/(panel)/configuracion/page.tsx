@@ -22,7 +22,6 @@ export default async function ConfigPage() {
         initial={s.payments_transfer}
         fields={[
           { key: 'active', label: 'Transferencia activa', type: 'boolean' },
-          { key: 'discount_percent', label: 'Descuento (%)', type: 'number' },
           { key: 'alias', label: 'Alias' },
           { key: 'cbu', label: 'CBU / CVU' },
           { key: 'holder', label: 'Titular' },

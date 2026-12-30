@@ -5,7 +5,6 @@ import { OrderControls } from './OrderControls';
 import { getAdminOrder } from '@/lib/admin/data';
 import { createClient } from '@/lib/supabase/server';
 import { formatPrice, whatsappLink } from '@/lib/utils';
-import { isPickup, nationalMarkupPart } from '@/lib/shipping';
 
 export default async function OrderDetailPage({
   params,
@@ -99,16 +98,6 @@ export default async function OrderDetailPage({
             </div>
             <div className="mt-4 space-y-1 border-t border-navy/10 pt-3 text-sm">
               <Row label="Subtotal" value={formatPrice(order.subtotal)} />
-              {order.shipping_method &&
-                !isPickup(order.shipping_method) &&
-                /resto del pa[ií]s|correo|nacional/i.test(order.shipping_method) &&
-                nationalMarkupPart(order.subtotal) > 0 && (
-                  <Row
-                    label="↳ Recargo venta nacional (5%)"
-                    value={`incluido · ${formatPrice(nationalMarkupPart(order.subtotal))}`}
-                    muted
-                  />
-                )}
               {order.discount > 0 && <Row label="Descuento" value={`- ${formatPrice(order.discount)}`} />}
               {order.coupon_code && <Row label={`Cupón (${order.coupon_code})`} value={`- ${formatPrice(order.coupon_discount || 0)}`} muted />}
               {/* Un envío en cero puede ser tres cosas distintas: entrega
@@ -118,7 +107,7 @@ export default async function OrderDetailPage({
                   está decidido. El método que eligió el cliente está guardado
                   en el pedido, así que se muestra eso. */}
               <Row label="Envío" value={etiquetaEnvio(order)} />
-              {mpFee > 0 && <Row label="Recargo Mercado Pago (7%)" value={`+ ${formatPrice(mpFee)}`} />}
+              {mpFee > 0 && <Row label="Recargo Mercado Pago" value={`+ ${formatPrice(mpFee)}`} />}
               <Row label="Total" value={formatPrice(order.total)} bold />
               <Row label="Costo estimado" value={formatPrice(order.estimated_cost)} muted />
               <Row label="Ganancia estimada" value={formatPrice(profit)} accent />

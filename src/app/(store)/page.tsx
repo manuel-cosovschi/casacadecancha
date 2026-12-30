@@ -15,7 +15,6 @@ import {
   getFAQs,
 } from '@/lib/queries';
 import type { NovedadSlide } from '@/components/store/NovedadesCarousel';
-import { SOCIO } from '@/lib/socios';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,10 +31,6 @@ export default async function HomePage() {
   // En la grilla "Lo nuevo" no repetimos las preventas (tienen su propia fila).
   const newProducts = products.filter((p) => !p.preorder);
   const preorderHref = preorderProducts.length > 0 ? '#preventa' : '/camisetas';
-
-  const transferDiscount = settings.payments_transfer?.active
-    ? settings.payments_transfer.discount_percent || 0
-    : 0;
 
   // Carrusel de novedades armado desde datos en vivo: se actualiza solo cuando se
   // agregan productos, preventas o mystery box (no hay que tocar el código).
@@ -135,7 +130,7 @@ export default async function HomePage() {
             <SectionTitle kicker="En stock" title="Camisetas y más" cta={{ label: 'Ver todo', href: '/camisetas' }} />
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {newProducts.map((p) => (
-                <ProductCard key={p.id} product={p} transferDiscount={transferDiscount} />
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           </div>
@@ -166,7 +161,7 @@ export default async function HomePage() {
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {preorderProducts.map((p) => (
-                <ProductCard key={p.id} product={p} transferDiscount={transferDiscount} />
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           </div>
@@ -209,73 +204,6 @@ export default async function HomePage() {
                 </Link>
               ))}
             </div>
-          </div>
-        </section>
-      )}
-
-      {/* Socio Casaca. Va antes del bloque del Mundial y después de las
-          colecciones: quien llegó hasta acá ya miró camisetas y vio los precios,
-          que es el momento en que un 15% significa algo. Arriba de todo, sin
-          haber visto nada, "hacete socio" no quiere decir nada. */}
-      {settings.socio_block?.active && show('socio') && (
-        <section className="relative my-8 overflow-hidden sm:my-12 lg:my-16">
-          <div className="container-page">
-            <Link
-              href="/socio"
-              className="group block focus:outline-none focus-visible:ring-4 focus-visible:ring-celeste/60 focus-visible:ring-offset-4 focus-visible:ring-offset-cream"
-            >
-              {/* Con foto se le sacan las rayas de la marca y la trama de
-                  cancha: son texturas pensadas para que un degradado liso no
-                  quede plano, y encima de una foto solo la ensucian. */}
-              <div
-                className={`relative overflow-hidden rounded-[2.5rem] px-6 py-12 text-center text-cream transition group-hover:brightness-110 sm:py-16 lg:py-20 ${
-                  settings.socio_block.image_url ? 'bg-navy' : 'gradient-hero brand-stripes'
-                }`}
-              >
-                {!settings.socio_block.image_url && (
-                  <div className="pitch-pattern absolute inset-0 opacity-60" aria-hidden />
-                )}
-                {settings.socio_block.image_url && (
-                  <>
-                    <Image
-                      src={settings.socio_block.image_url}
-                      alt=""
-                      fill
-                      priority={false}
-                      sizes="100vw"
-                      /* En el celular el bloque es casi cuadrado y una foto
-                         apaisada se recorta al medio — que en esta es la pared
-                         vacía, o sea un rectángulo oscuro y nada más. Anclada a
-                         la izquierda se ven las camisetas colgadas, que es lo
-                         único que hace que el banner valga la pena. En pantalla
-                         grande entra entera y va centrada. */
-                      className="absolute inset-0 object-cover object-left sm:object-center"
-                    />
-                    {/* Velo navy más fuerte en los bordes que en el medio: la
-                        foto está hecha con el centro oscuro y vacío justo donde
-                        cae el texto, así que ahí casi no hace falta taparla, y
-                        en los costados —donde cuelgan las camisetas— sí, o el
-                        texto blanco se pierde contra una manga clara. */}
-                    <div
-                      className="absolute inset-0 bg-gradient-to-r from-navy/75 via-navy/25 to-navy/75"
-                      aria-hidden
-                    />
-                  </>
-                )}
-                <div className="relative">
-                  <span className="kicker">🎟️ El carnet de Casaca</span>
-                  <h2 className="mx-auto mt-3 max-w-3xl text-balance text-3xl font-black uppercase leading-[0.95] sm:text-5xl">
-                    {settings.socio_block.title}
-                  </h2>
-                  <p className="mx-auto mt-4 max-w-xl text-cream/75">
-                    {settings.socio_block.subtitle}
-                  </p>
-                  <span className="btn-celeste mt-8 inline-block">
-                    Hacerme socio — {formatPrice(SOCIO.cuota)}/mes →
-                  </span>
-                </div>
-              </div>
-            </Link>
           </div>
         </section>
       )}

@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveProduct, type ActionState } from './actions';
+import { formatPrice } from '@/lib/utils';
 
 interface Category {
   id: string;
@@ -12,8 +13,10 @@ interface Category {
 export function ProductForm({
   product,
   categories,
+  comerciales,
 }: {
   product?: any;
+  comerciales: { key: string; label: string; price: number }[];
   categories: Category[];
 }) {
   const router = useRouter();
@@ -69,11 +72,24 @@ export function ProductForm({
       <div className="card p-5">
         <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-navy/60">Precios y costos</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Precio *">
-            <input name="price" type="number" min="0" step="1" defaultValue={product?.price ?? ''} required className="input" />
+          <Field label="Categoría de precio *" hint="El precio se cambia en Precios y promo, para todos juntos.">
+            <select name="commercial_category" defaultValue={product?.commercial_category ?? ''} required className="input">
+              <option value="">Elegí una</option>
+              {comerciales.map((c) => (
+                <option key={c.key} value={c.key}>{c.label} — {formatPrice(c.price)}</option>
+              ))}
+            </select>
           </Field>
-          <Field label="Precio anterior">
-            <input name="compare_at_price" type="number" min="0" step="1" defaultValue={product?.compare_at_price ?? ''} className="input" />
+          <Field label="¿Entra en la promo?">
+            <select
+              name="promo_override"
+              defaultValue={product?.promo_override == null ? '' : product.promo_override ? 'si' : 'no'}
+              className="input"
+            >
+              <option value="">Lo que diga su categoría</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+            </select>
           </Field>
           <Field label="Costo unitario">
             <input name="unit_cost" type="number" min="0" step="1" defaultValue={product?.unit_cost ?? 0} className="input" />
@@ -117,12 +133,10 @@ export function ProductForm({
           <Check name="active" label="Activo (visible en la tienda)" defaultChecked={product ? product.active : true} />
           <Check name="featured" label="Producto destacado" defaultChecked={product?.featured ?? false} />
           <Check name="allow_backorder" label="Aceptar pedidos sin stock" defaultChecked={product?.allow_backorder ?? false} />
-          <Check name="transfer_discount" label="Aplica descuento por transferencia" defaultChecked={product ? product.transfer_discount !== false : true} />
         </div>
         <p className="mt-3 text-xs text-navy/60">
-          Cuando se agota, sale solo de las grillas de la tienda: no hay que tocar nada. La ficha
-          sigue abriendo por link con el cartel de agotado y la lista de espera. Si aceptás pedidos
-          sin stock, queda a la vista igual.
+          Cuando se agota se ve al final del catálogo con el cartel de sin stock y la lista de
+          espera, y no se puede comprar.
         </p>
       </div>
 

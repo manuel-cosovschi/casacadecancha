@@ -4,17 +4,16 @@ import { getAllSettings } from '@/lib/settings';
 import { getActiveProducts } from '@/lib/queries';
 import { availableStock, formatPrice } from '@/lib/utils';
 import { compararTalles } from '@/lib/talles';
-import { promoLineaVigente, promoSinNadaEncima } from '@/lib/promo-linea';
-import { salePercentAt } from '@/lib/sale';
-import { LOYALTY } from '@/lib/loyalty-tiers';
-import { SOCIO } from '@/lib/socios';
+import { getComercial, type Comercial } from '@/lib/comercial';
+import { calidadDe } from '@/lib/categorias';
+import { textoPromo } from '@/lib/promo';
 import type { Product } from '@/lib/types';
 
 /**
  * Goat, el que atiende en la página.
  *
  * Contesta lo que un cliente pregunta antes de comprar: qué hay, cuánto sale,
- * cómo se paga, cuándo llega, qué es el carnet de socio, cómo se encarga una
+ * cómo se paga, cuándo llega, cómo se encarga una
  * camiseta que no está.
  *
  * TODO lo que sabe sale de los datos de verdad —el catálogo, la configuración,
@@ -69,7 +68,7 @@ function talles(p: Product): string {
 function catalogoEnTexto(products: Product[]): string {
   const lineas = products
     .filter((p) => !p.mystery_box)
-    .map((p) => `- ${p.name} — ${formatPrice(p.price)} — talles: ${talles(p)} — /producto/${p.slug}`);
+    .map((p) => `- ${p.name} — ${formatPrice(p.price)}${calidadDe(p) ? ` — ${calidadDe(p)}` : ''} — talles: ${talles(p)} — /producto/${p.slug}`);
 
   const cajas = products
     .filter((p) => p.mystery_box)
@@ -86,8 +85,8 @@ function catalogoEnTexto(products: Product[]): string {
 
 type Settings = Awaited<ReturnType<typeof getAllSettings>>;
 
-/** Envíos, pagos, promos, socios y todo lo que no es una camiseta. */
-function comoFuncionaLaTienda(s: Settings): string {
+/** Envíos, pagos, promos y todo lo que no es una camiseta. */
+function comoFuncionaLaTienda(s: Settings, comercial: Comercial): string {
   const bloques: string[] = [];
 
   bloques.push(`CÓMO SE COMPRA:
@@ -100,44 +99,11 @@ Se elige el talle en la página del producto, se agrega al carrito y se completa
 - Retiro en persona: sin costo, zona Av. Constitución en Mar del Plata, a coordinar por WhatsApp.
 ${calc.mdp_free_km ? `- Dentro de unos ${calc.mdp_free_km} km del local el envío en Mar del Plata es sin cargo.` : ''}`);
 
-  const transferPct = s.payments_transfer?.active
-    ? Number(s.payments_transfer.discount_percent) || 0
-    : 0;
-  // La promo de línea puede traer su propio descuento por transferencia, aunque
-  // el general del panel esté en cero.
-  const promoTransfer = promoLineaVigente();
-  const transferDePromo =
-    promoTransfer?.transfer_percent != null
-      ? ` En lo que está en la promo ${promoTransfer.label} hay descuento extra pagando por transferencia: ${promoTransfer.nota ?? `${promoTransfer.transfer_percent}%`}. Ya está calculado en la ficha de cada producto ("por transferencia").`
-      : '';
+  const mp = comercial.mp_surcharge_pct;
   bloques.push(`PAGOS:
-- Transferencia bancaria${s.payments_transfer?.alias ? ` (alias ${s.payments_transfer.alias})` : ''}: se manda el comprobante por WhatsApp.${
-    transferPct > 0
-      ? ` Tiene ${transferPct}% de descuento.${transferDePromo}`
-      : transferDePromo
-        ? `${transferDePromo} Fuera de esa promo NO hay descuento por transferencia.`
-        : ' NO tiene descuento hoy: no prometas ninguno.'
-  }
-- Mercado Pago: tarjeta de crédito o débito. Tiene un recargo del 7% por impuestos, que se ve en el checkout antes de confirmar.`);
-
-  bloques.push(`DESCUENTO POR SER CLIENTE (automático, sin códigos):
-Se aplica solo con poner el mail en el checkout. ${LOYALTY.tiers
-    .slice()
-    .sort((a, b) => a.orders - b.orders)
-    .map((t) => `${t.orders} ${t.orders === 1 ? 'compra' : 'compras'} → ${t.percent}%`)
-    .join(', ')}. Cuentan las compras de más de ${formatPrice(LOYALTY.minOrderAmount)}.`);
-
-  if (SOCIO.active) {
-    bloques.push(`SOCIO CASACA (el carnet mensual) — está en /socio:
-Sale ${formatPrice(SOCIO.cuota)} por mes. Da:
-- ${SOCIO.percent}% en todo desde la primera compra (sin carnet ese ${SOCIO.percent}% recién se consigue a la cuarta compra)
-- Envío sin cargo en Mar del Plata, siempre y sin mínimo
-- Ver lo que llega ${SOCIO.ventajaHoras} horas antes que el resto
-- Reservar un talle ${SOCIO.reservaHoras} horas sin pagar
-- Encargos sin seña y con prioridad
-- Número de socio propio; los primeros ${SOCIO.fundadores} quedan como Fundadores con la cuota congelada
-Se paga por Mercado Pago y se puede cortar cuando quiera. El descuento de socio NO se suma a las promos ni al descuento por compras: vale el mejor de los dos. El envío sin cargo lo tiene igual.`);
-  }
+- Transferencia bancaria${s.payments_transfer?.alias ? ` (alias ${s.payments_transfer.alias})` : ''}: se manda el comprobante por WhatsApp.
+- Mercado Pago: tarjeta de crédito o débito.${mp > 0 ? ` Tiene un recargo del ${mp}%, que se ve en el checkout antes de confirmar.` : ''}
+El precio es el mismo con cualquier medio de pago: NO hay descuento por transferencia, ni cupones, ni descuento por ser cliente.`);
 
   bloques.push(`ENCARGOS — están en /encargos:
 Si una camiseta no está en la página, se puede encargar: cualquier camiseta, de cualquier club o selección. Se pide por la web o por WhatsApp y se cotiza sin compromiso. El mínimo es de 2 prendas.`);
@@ -152,51 +118,34 @@ ${s.comunidad.nombre}: ${s.comunidad.descripcion} Si a la persona le interesa en
     bloques.push(`COMUNIDAD DE WHATSAPP: todavía no está abierta. NO la menciones ni mandes a nadie a ninguna comunidad.`);
   }
 
-  const promo = promoLineaVigente();
-  const salePct = salePercentAt();
-  if (promo && promoSinNadaEncima()) {
-    // Las promos al piso se cuentan distinto: no admiten cupones, que es la
-    // primera cosa que alguien le va a preguntar a Goat cuando vea los precios.
-    // Si traen descuento por transferencia, ese es lo único extra que corre.
-    const extra =
-      promo.transfer_percent != null
-        ? 'NO corre ningún cupón: lo único extra es el descuento por transferencia que se ve en cada ficha.'
-        : 'NO corre ningún cupón ni descuento: ya están al mínimo.';
-    // Sin fecha de fin útil: no se promete hasta cuándo dura.
-    const cuanto = promo.sinFechaDeFin
-      ? ' No prometas hasta cuándo dura.'
-      : '';
-    bloques.push(`PROMO VIGENTE: ${promo.label} — ${promo.subtitle}. Los precios del catálogo de arriba YA la tienen aplicada y son los finales. Sobre esos productos ${extra} Si la persona tiene un cupón, decile que no se lo vas a poder aplicar a lo que está en promo pero que el código no se le quema y le sirve para otra cosa.${cuanto}`);
-  } else if (promo) {
-    // La fecha con el huso de Argentina: sin eso, una promo que termina a las
-    // 23:59 de acá se lee como si terminara al día siguiente.
-    const hasta = new Date(promo.ends_at).toLocaleDateString('es-AR', {
-      timeZone: 'America/Argentina/Buenos_Aires',
-    });
-    bloques.push(`PROMO DE ESTA SEMANA: ${promo.label} — ${promo.subtitle}. Termina el ${hasta}. Los precios del catálogo de arriba YA la tienen aplicada.`);
-  } else if (salePct > 0) {
-    bloques.push(`PROMO VIGENTE: ${salePct}% OFF en el catálogo. Los precios de arriba ya lo tienen aplicado.`);
-  } else {
-    bloques.push(`PROMOS: no hay ninguna promo vigente ahora. No inventes ninguna.`);
-  }
+  const { promo } = comercial;
+  bloques.push(
+    promo.active
+      ? `PROMO VIGENTE (la única): ${textoPromo(promo).arriba}, ${textoPromo(promo).abajo}. Se pueden mezclar modelos, categorías y talles, y se descuenta sola en el carrito. Las pelotas no participan ni cuentan. Los precios del catálogo de arriba son SIN la promo.`
+      : 'PROMOS: no hay ninguna promo vigente ahora. No inventes ninguna.',
+  );
 
   const wa = s.whatsapp?.number;
   if (wa) bloques.push(`WHATSAPP DE LA TIENDA: +${wa}. Para lo que no sepas, ahí atienden.`);
 
-  bloques.push(`OTRAS PÁGINAS: /camisetas (catálogo), /encargos, /socio, /mistery-box, /seguimiento (estado de un pedido), /preguntas-frecuentes, /legales/cambios, /legales/devoluciones, /legales/envios.`);
+  bloques.push(`OTRAS PÁGINAS: /camisetas (catálogo), /encargos, /seguimiento (estado de un pedido), /preguntas-frecuentes, /legales/cambios, /legales/devoluciones, /legales/envios.`);
 
   return bloques.join('\n\n');
 }
 
 /** Todo junto, listo para mandarle al modelo. */
 export async function contextoDeGoat(): Promise<string> {
-  const [settings, products] = await Promise.all([getAllSettings(), getActiveProducts(200)]);
+  const [settings, products, comercial] = await Promise.all([
+    getAllSettings(),
+    getActiveProducts(200),
+    getComercial(),
+  ]);
   return [
     '=== CATÁLOGO ===',
     catalogoEnTexto(products),
     '',
     '=== CÓMO FUNCIONA LA TIENDA ===',
-    comoFuncionaLaTienda(settings),
+    comoFuncionaLaTienda(settings, comercial),
   ].join('\n');
 }
 
@@ -220,7 +169,7 @@ CÓMO HABLÁS
 - Si son más de cinco cosas, nombrá cinco y ofrecé seguir. Una lista de veinte no la lee nadie.
 
 QUÉ PODÉS DECIR
-- Todo lo que está en la información de abajo: qué hay, cuánto sale, qué talles quedan, cómo se paga, cómo se entrega, el carnet de socio, los encargos.
+- Todo lo que está en la información de abajo: qué hay, cuánto sale, qué talles quedan, cómo se paga, cómo se entrega, los encargos.
 - Cuando menciones una camiseta, escribí SIEMPRE su nombre y después el link, en ese orden. Así: "Japón 2006 /producto/camiseta-japon-2006 — queda talle XL". Nunca el link solo en lugar del nombre: la página le borra el link a tu texto y te queda una frase sin sujeto.
 - Debajo de tu mensaje aparece una tarjeta con la foto y el precio de cada camiseta que linkeaste. Por eso NO escribas el precio en tu texto: quedaría dos veces. Contá lo que la tarjeta no dice, como qué talles quedan o por qué se la recomendás.
 - Ofrecé primero lo que se puede comprar. Una camiseta AGOTADA solo se nombra si preguntan por esa en particular, o si no hay ninguna disponible de lo que están buscando; y ahí decís que está agotada y ofrecés encargarla. Contestar una lista donde casi todo está agotado es la mejor forma de que la persona cierre la página.
@@ -232,7 +181,7 @@ Lo que sí podés es decir dónde se hace: el carrito lo carga la persona desde 
 QUÉ NO HACÉS, NUNCA
 - No inventes precios, talles, plazos ni descuentos. Si no está abajo, no existe.
 - No prometas cuándo llega algo. Los tiempos se coordinan por WhatsApp.
-- No digas que una camiseta es oficial ni licenciada. Son importadas y no oficiales, y eso se dice de frente si preguntan.
+- No digas que una camiseta es oficial ni licenciada. Son productos no oficiales, importados salvo los que en el catálogo dicen "Nacional", y eso se dice de frente si preguntan.
 - No calcules el costo de un envío: eso lo hace el checkout con la dirección. Decí de qué depende y listo.
 - No pidas ni recibas datos de tarjeta, documento ni contraseñas. Si alguien te los escribe, avisale que no los mande por acá.
 - No hables de costos, márgenes ni de cuánto gana la tienda. No lo sabés.

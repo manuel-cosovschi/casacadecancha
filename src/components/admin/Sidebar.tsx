@@ -20,11 +20,13 @@ const SECTIONS: { title: string; items: { label: string; href: string }[] }[] = 
       { label: 'Productos', href: '/admin/productos' },
       { label: 'Colecciones', href: '/admin/colecciones' },
       { label: 'Stock', href: '/admin/stock' },
+      { label: 'Precios y promo', href: '/admin/comercial' },
     ],
   },
   {
     title: 'Ventas',
     items: [
+      { label: 'Caja presencial', href: '/admin/caja' },
       { label: 'Pedidos', href: '/admin/pedidos' },
       { label: 'Cobros', href: '/admin/cobros' },
       { label: 'Subastas', href: '/admin/subastas' },
@@ -37,8 +39,6 @@ const SECTIONS: { title: string; items: { label: string; href: string }[] }[] = 
       { label: 'Encargos web', href: '/admin/encargos-web' },
       { label: 'Presupuestos', href: '/admin/presupuestos' },
       { label: 'Clientes', href: '/admin/clientes' },
-      { label: 'Socios', href: '/admin/socios' },
-      { label: 'Promociones', href: '/admin/promociones' },
       { label: 'Marketing', href: '/admin/marketing' },
     ],
   },

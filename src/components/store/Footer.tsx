@@ -60,7 +60,6 @@ export function Footer({ data }: { data: FooterData }) {
         <FooterCol title="Tienda" links={[
           ['Camisetas', '/camisetas'],
           ['Niños', '/ninos'],
-          ['Buzos', '/buzos'],
           ['Preguntas frecuentes', '/preguntas-frecuentes'],
         ]} />
 

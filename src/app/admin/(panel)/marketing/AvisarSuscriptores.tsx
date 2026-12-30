@@ -11,10 +11,9 @@ import {
 import { formatPrice } from '@/lib/utils';
 
 /**
- * Avisarle a los suscriptores de cualquier cosa: una promo, una baja de precio,
- * un cupón.
+ * Avisarle a los suscriptores de una promo o una baja de precio.
  *
- * Los tres casos son el mismo mail con distinta volanta, así que en vez de
+ * Los dos casos son el mismo mail con distinta volanta, así que en vez de
  * programar uno por cada novedad hay un formulario. Los precios los pone el
  * sistema leyendo el catálogo: lo único que se escribe a mano es el texto.
  *
@@ -26,28 +25,21 @@ const PLANTILLAS: Record<string, { volanta: string; titulo: string; bajada: stri
   promo: {
     volanta: 'ESTA SEMANA',
     titulo: '',
-    bajada: 'tenemos estas camisetas a precio de promo.',
+    bajada: 'llevando 2 o más prendas te descontamos en cada una. Mirá lo que hay:',
   },
   baja: {
     volanta: 'BAJAMOS EL PRECIO',
     titulo: '',
     bajada: 'les bajamos el precio. No es una promo con fecha: es el precio nuevo y queda así.',
   },
-  cupon: {
-    volanta: 'TU CÓDIGO',
-    titulo: '',
-    bajada: 'te dejamos un código para usar en tu próxima compra.',
-  },
 };
 
 export function AvisarSuscriptores({
   destinatarios,
   catalogo,
-  cupones,
 }: {
   destinatarios: number;
   catalogo: ProductoAviso[];
-  cupones: { code: string; name: string; monto: number | null; porcentaje: number | null; minimo: number | null }[];
 }) {
   const [tipo, setTipo] = useState<keyof typeof PLANTILLAS>('promo');
   const [volanta, setVolanta] = useState(PLANTILLAS.promo.volanta);
@@ -55,7 +47,6 @@ export function AvisarSuscriptores({
   const [bajada, setBajada] = useState(PLANTILLAS.promo.bajada);
   const [hasta, setHasta] = useState('');
   const [sel, setSel] = useState<Record<string, { on: boolean; antes: string }>>({});
-  const [codigo, setCodigo] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
   const [enviando, setEnviando] = useState<'prueba' | 'todos' | 'preview' | null>(null);
   const [res, setRes] = useState<EnvioResult | null>(null);
@@ -76,7 +67,6 @@ export function AvisarSuscriptores({
       productos: Object.entries(sel)
         .filter(([, v]) => v.on)
         .map(([slug, v]) => ({ slug, antes: v.antes ? Number(v.antes) : null })),
-      codigo: codigo || undefined,
     };
   }
 
@@ -110,7 +100,7 @@ export function AvisarSuscriptores({
     <div className="card p-5">
       <h2 className="text-base font-bold text-navy">Avisarle a los suscriptores</h2>
       <p className="mt-1 text-sm text-navy/60">
-        Para cuando sale una promo, bajás un precio o largás un cupón. Le llega a los{' '}
+        Para cuando sale una promo o bajás un precio. Le llega a los{' '}
         {destinatarios} suscriptores, cada uno con su nombre. Los precios los pone el sistema.
       </p>
 
@@ -120,7 +110,6 @@ export function AvisarSuscriptores({
           [
             ['promo', 'Sale una promo'],
             ['baja', 'Bajé un precio'],
-            ['cupon', 'Largo un cupón'],
           ] as const
         ).map(([k, t]) => (
           <button
@@ -178,22 +167,6 @@ export function AvisarSuscriptores({
             la forma más rápida de que la próxima vez no te crean.
           </span>
         </label>
-        {cupones.length > 0 && (
-          <label className="text-sm">
-            <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-navy/50">
-              Anunciar un cupón (opcional)
-            </span>
-            <select value={codigo} onChange={(e) => setCodigo(e.target.value)} className="input w-full">
-              <option value="">— ninguno —</option>
-              {cupones.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} · {c.monto ? formatPrice(c.monto) : `${c.porcentaje}%`}
-                  {c.minimo ? ` desde ${formatPrice(c.minimo)}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
 
       {/* Productos */}

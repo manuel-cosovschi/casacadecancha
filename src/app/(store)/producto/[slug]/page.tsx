@@ -10,8 +10,8 @@ import {
   getRelatedProducts,
 } from '@/lib/queries';
 import { getAllSettings, vacationState } from '@/lib/settings';
-import { applyDiscount, formatPrice } from '@/lib/utils';
-import { porcentajeTransferencia } from '@/lib/promo-linea';
+import { estaAgotado } from '@/lib/utils';
+import { calidadDe } from '@/lib/categorias';
 import { getMeasurements } from '@/lib/measurements';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -52,14 +52,6 @@ export default async function ProductPage({
   if (!product) redirect('/camisetas');
 
   const related = await getRelatedProducts(product.id, product.category_id, 4);
-  const transferDiscount = settings.payments_transfer?.active
-    ? settings.payments_transfer.discount_percent || 0
-    : 0;
-  const transferPct = porcentajeTransferencia(
-    product.slug,
-    product.transfer_discount !== false,
-    transferDiscount,
-  );
   const whatsappNumber = settings.whatsapp?.number || '';
   const measurements = getMeasurements(slug);
 
@@ -75,11 +67,7 @@ export default async function ProductPage({
       priceCurrency: 'ARS',
       price: product.price,
       availability:
-        (product.variants ?? []).some(
-          (v) => v.stock_physical - v.stock_reserved > 0,
-        )
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
+        estaAgotado(product) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
       url: `${SITE_URL}/producto/${product.slug}`,
     },
   };
@@ -114,7 +102,6 @@ export default async function ProductPage({
           <div className="mt-6 rounded-2xl border border-navy/5 bg-white p-5 shadow-card sm:p-6">
             <ProductPurchase
               product={product}
-              transferDiscount={transferDiscount}
               whatsappNumber={whatsappNumber}
               siteUrl={SITE_URL}
               vacation={vacationState(settings).active}
@@ -136,6 +123,7 @@ export default async function ProductPage({
           )}
           {measurements && <ProductMeasurements data={measurements} />}
           <section className="grid gap-4 sm:grid-cols-2">
+            {calidadDe(product) && <Spec label="Calidad" value={calidadDe(product)!} />}
             {product.material && <Spec label="Material" value={product.material} />}
             {product.fabric && <Spec label="Tela" value={product.fabric} />}
             {product.care && <Spec label="Cuidados" value={product.care} />}
@@ -147,14 +135,6 @@ export default async function ProductPage({
               label="Cambios"
               value="Cambios según política vigente. Consultanos por WhatsApp."
             />
-            {transferPct > 0 && (
-              <Spec
-                label="Transferencia"
-                value={`Pagando por transferencia: ${formatPrice(
-                  applyDiscount(product.price, transferPct),
-                )} (${transferPct}% OFF)`}
-              />
-            )}
           </section>
         </div>
       </div>
@@ -165,7 +145,7 @@ export default async function ProductPage({
           <h2 className="mb-6 text-xl font-extrabold uppercase">También te puede gustar</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} transferDiscount={transferDiscount} />
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         </section>

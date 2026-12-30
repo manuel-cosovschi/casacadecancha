@@ -59,6 +59,9 @@ export async function createManualOrder(
       customer_phone: input.customer_phone || null,
       province: input.province || null,
       notes: input.notes || null,
+      // Renglones escritos a mano, sin variante: no mueven stock.
+      stock_state: input.payment_status === 'paid' ? 'committed' : 'released',
+      paid_at: input.payment_status === 'paid' ? new Date().toISOString() : null,
     })
     .select('id, order_number')
     .single();

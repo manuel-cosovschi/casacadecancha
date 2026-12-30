@@ -5,12 +5,10 @@ export function ProductGrid({
   title,
   description,
   products,
-  transferDiscount,
 }: {
   title: string;
   description?: string | null;
   products: Product[];
-  transferDiscount: number;
 }) {
   return (
     <div className="container-page py-10">
@@ -25,7 +23,7 @@ export function ProductGrid({
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} transferDiscount={transferDiscount} />
+            <ProductCard key={p.id} product={p} />
           ))}
         </div>
       )}

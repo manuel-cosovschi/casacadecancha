@@ -10,7 +10,6 @@ import {
   listarDominios,
   type DominioResend,
 } from '@/lib/email';
-import { personalCode } from '@/lib/welcome';
 import { proveedor, modelo, probarIa } from '@/lib/ai';
 
 export interface EstadoEmail {
@@ -31,15 +30,13 @@ export interface EstadoEmail {
   dominios: DominioResend[] | null;
   /** Por qué no se pudo consultar, si no se pudo. */
   errorDominios?: string;
-  /** ¿Se pueden firmar los códigos de descuento? */
-  puedeFirmarCodigos: boolean;
   /** ¿Hay a quién avisarle? */
   avisoConfigurado: boolean;
 }
 
 /**
  * Estado del envío de mails, para ver de un vistazo si el sistema puede
- * entregarle el descuento a un cliente.
+ * escribirle a un cliente.
  *
  * No alcanza con mirar la configuración: un EMAIL_FROM con dominio propio se ve
  * perfecto y Resend igual lo rechaza si ese dominio no está verificado. Por eso
@@ -62,7 +59,6 @@ export async function estadoEmail(): Promise<EstadoEmail> {
         : verificados.some((d) => d.nombre.toLowerCase() === dominio && d.estado === 'verified'),
     dominios: verificados,
     errorDominios: error,
-    puedeFirmarCodigos: personalCode('prueba@ejemplo.com') !== null,
     avisoConfigurado: Boolean(process.env.ADMIN_EMAIL),
   };
 }

@@ -1,24 +1,22 @@
 import type { Metadata } from 'next';
 import { ProductGrid } from '@/components/store/ProductGrid';
-import { getProductsByCategorySlug } from '@/lib/queries';
-import { getTransferDiscount } from '@/lib/store-helpers';
+import { getActiveProducts } from '@/lib/queries';
+import { filtroDe } from '@/lib/categorias';
 
 export const metadata: Metadata = {
-  title: 'Indumentaria para niños',
-  description: 'Camisetas y buzos de fútbol para los más chicos.',
+  title: 'Kits para niños',
+  description: 'Kits infantiles de fútbol importados: camiseta y short.',
 };
 
+export const dynamic = 'force-dynamic';
+
 export default async function NinosPage() {
-  const [products, transferDiscount] = await Promise.all([
-    getProductsByCategorySlug('ninos'),
-    getTransferDiscount(),
-  ]);
+  const products = (await getActiveProducts(200)).filter((p) => filtroDe(p) === 'ninos');
   return (
     <ProductGrid
       title="Niños"
-      description="Para que los más chicos también vivan el fútbol."
+      description="Kits importados: incluyen camiseta y short."
       products={products}
-      transferDiscount={transferDiscount}
     />
   );
 }

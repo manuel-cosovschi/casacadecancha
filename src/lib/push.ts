@@ -123,3 +123,22 @@ export async function sendEncargoPush(
     /* no-op: el push no debe afectar el encargo */
   }
 }
+
+/**
+ * Manda al dueño los avisos que dejó la base (ventas de la caja, transferencias
+ * por confirmar, cierres, diferencias). Cada aviso tiene una clave única y se
+ * marca como tomado al leerlo, así que no se repite aunque esto corra dos veces.
+ */
+export async function enviarAvisos(): Promise<void> {
+  const secret = process.env.PUSH_SECRET;
+  if (!secret || !ensureVapid()) return;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc('tomar_avisos', { p_secret: secret });
+    for (const a of (data ?? []) as { title: string; body: string; url: string; key: string }[]) {
+      await sendAdminPush(a.title, a.body, a.url, a.key);
+    }
+  } catch {
+    /* el aviso es accesorio: la venta ya quedó registrada */
+  }
+}

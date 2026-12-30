@@ -1,7 +1,7 @@
 {
   "name": "Casaca de Cancha",
   "short_name": "Casaca",
-  "description": "Camisetas, buzos e indumentaria de fútbol. Vestí fútbol.",
+  "description": "Camisetas e indumentaria de fútbol. Vestí fútbol.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0B1F3A",

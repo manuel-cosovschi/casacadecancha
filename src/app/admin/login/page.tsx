@@ -4,7 +4,7 @@ import { Logo } from '@/components/brand/Logo';
 import { isSupabaseConfigured } from '@/lib/supabase/server';
 
 export const metadata = {
-  title: 'Acceso administrador',
+  title: 'Ingresar',
   robots: { index: false },
 };
 
@@ -17,7 +17,7 @@ export default function AdminLoginPage() {
           <Logo theme="dark" variant="stacked" />
         </div>
         <div className="card p-6">
-          <h1 className="mb-1 text-xl font-bold">Panel de administración</h1>
+          <h1 className="mb-1 text-xl font-bold">Casaca de Cancha</h1>
           <p className="mb-5 text-sm text-navy/60">Ingresá con tu cuenta.</p>
           {configured ? (
             <Suspense>

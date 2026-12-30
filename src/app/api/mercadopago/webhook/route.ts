@@ -2,10 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getPayment, isMercadoPagoProEnabled } from '@/lib/mercadopago';
 import { sendOrderConfirmation } from '@/lib/notify-order';
-import { sendAdminPush } from '@/lib/push';
-import { sendEmail } from '@/lib/email';
-import { SOCIO, numeroDeSocio } from '@/lib/socios';
-import { bienvenidaSocioHtml } from '@/lib/avisos';
+import { enviarAvisos, sendAdminPush } from '@/lib/push';
 
 /**
  * Webhook de Mercado Pago. Valida el pago contra la API de MP y confirma el
@@ -38,57 +35,14 @@ export async function POST(request: Request) {
 
   const secret = process.env.PUSH_SECRET;
 
-  // La cuota del carnet de socio no es un pedido de la tienda: no tiene número,
-  // no descuenta stock y no lleva mail de confirmación de compra. Viene marcada
-  // con el prefijo `SOCIO:` y se resuelve por su lado.
+  // Las cuotas del carnet de socio, que ya no se ofrece, no son pedidos.
   if (payment.external_reference.startsWith('SOCIO:')) {
-    const socioId = payment.external_reference.slice('SOCIO:'.length);
-    if (payment.status === 'approved') {
-      try {
-        const supabase = await createClient();
-        // La función es idempotente por `p_pago_id`: Mercado Pago repite el
-        // aviso del mismo pago y sin eso una cuota valdría dos meses.
-        const { data } = await supabase.rpc('socio_pago_por_id', {
-          p_secret: secret,
-          p_id: socioId,
-          p_pago_id: payment.id,
-          p_dias: SOCIO.dias,
-        });
-        const fila = Array.isArray(data) ? data[0] : null;
-        // `nuevo` solo viene en true la primera vez: la bienvenida con el
-        // número de socio se manda una sola vez, no en cada renovación.
-        //
-        // El mail y el nombre vienen de la MISMA función, y no de leer la
-        // tabla: acá entramos con la clave pública, que no puede leer `socios`
-        // —y está bien que no pueda, ahí están los datos de todos—. Leyéndola
-        // volvía vacío, sin error, y el alta quedaba muda: socio activo que
-        // nunca se entera de su número.
-        if (fila?.nuevo) {
-          if (fila.email) {
-            await sendEmail({
-              to: fila.email,
-              subject: `Ya sos socio — ${numeroDeSocio(fila.numero)}`,
-              html: bienvenidaSocioHtml({
-                nombre: fila.nombre ?? null,
-                numero: fila.numero,
-                fundador: Boolean(fila.fundador),
-                percent: SOCIO.percent,
-                pagaHasta: fila.paga_hasta,
-              }),
-            });
-          }
-
-          await sendAdminPush(
-            `Socio nuevo ${numeroDeSocio(fila.numero)}`,
-            `${fila.nombre || fila.email || 'Alguien'} se dio de alta en ${SOCIO.nombre}${fila.fundador ? ' como fundador' : ''}.`,
-            '/admin/socios',
-            `cdc-socio-${fila.numero}`,
-          );
-        }
-      } catch {
-        /* no romper el webhook */
-      }
-    }
+    await sendAdminPush(
+      'Entró una cuota de socio',
+      `Pago ${payment.id} (${payment.status}). El programa está cerrado: resolvelo con el cliente.`,
+      '/admin',
+      `cdc-socio-${payment.id}`,
+    );
     return NextResponse.json({ ok: true });
   }
 
@@ -107,6 +61,7 @@ export async function POST(request: Request) {
     });
     // Confirmación automática al cliente solo si el pago quedó aprobado (y no estaba ya avisado).
     if (!already && payment.status === 'approved') {
+      await enviarAvisos();
       await sendOrderConfirmation(payment.external_reference);
     }
   } catch {

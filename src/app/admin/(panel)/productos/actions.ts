@@ -14,8 +14,6 @@ const productSchema = z.object({
   slug: z.string().optional(),
   short_description: z.string().optional(),
   description: z.string().optional(),
-  price: z.coerce.number().min(0),
-  compare_at_price: z.coerce.number().optional().nullable(),
   unit_cost: z.coerce.number().min(0),
   packaging_cost: z.coerce.number().min(0),
   category_id: z.string().uuid().optional().nullable(),
@@ -26,7 +24,8 @@ const productSchema = z.object({
   active: z.coerce.boolean(),
   featured: z.coerce.boolean(),
   allow_backorder: z.coerce.boolean(),
-  transfer_discount: z.coerce.boolean(),
+  commercial_category: z.string().min(1, 'Elegí la categoría de precio'),
+  promo_override: z.boolean().nullable(),
   seo_title: z.string().optional(),
   seo_description: z.string().optional(),
 });
@@ -54,8 +53,6 @@ export async function saveProduct(
     slug: clean(formData.get('slug')),
     short_description: clean(formData.get('short_description')),
     description: clean(formData.get('description')),
-    price: formData.get('price'),
-    compare_at_price: clean(formData.get('compare_at_price')) ?? null,
     unit_cost: formData.get('unit_cost') ?? 0,
     packaging_cost: formData.get('packaging_cost') ?? 0,
     category_id: clean(formData.get('category_id')) ?? null,
@@ -66,7 +63,8 @@ export async function saveProduct(
     active: formData.get('active') === 'on',
     featured: formData.get('featured') === 'on',
     allow_backorder: formData.get('allow_backorder') === 'on',
-    transfer_discount: formData.get('transfer_discount') === 'on',
+    commercial_category: formData.get('commercial_category')?.toString() ?? '',
+    promo_override: { si: true, no: false }[formData.get('promo_override')?.toString() ?? ''] ?? null,
     seo_title: clean(formData.get('seo_title')),
     seo_description: clean(formData.get('seo_description')),
   };
@@ -84,8 +82,7 @@ export async function saveProduct(
     slug,
     short_description: data.short_description ?? null,
     description: data.description ?? null,
-    price: data.price,
-    compare_at_price: data.compare_at_price || null,
+    // El precio no se escribe: lo pone la base según la categoría comercial.
     unit_cost: data.unit_cost,
     packaging_cost: data.packaging_cost,
     category_id: data.category_id || null,
@@ -99,7 +96,8 @@ export async function saveProduct(
     // `hide_when_out_of_stock` no se escribe más: lo agotado se esconde solo de
     // las grillas (ver `vaEnLaVidriera`), así que la casilla no hacía nada y se
     // sacó del formulario. La columna queda en la base sin que nadie la lea.
-    transfer_discount: data.transfer_discount,
+    commercial_category: data.commercial_category,
+    promo_override: data.promo_override,
     seo_title: data.seo_title ?? null,
     seo_description: data.seo_description ?? null,
   };

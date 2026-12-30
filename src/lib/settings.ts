@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   brand: {
     name: 'Casaca de Cancha',
     slogan: 'VESTÍ FÚTBOL.',
-    descriptor: 'Camisetas, buzos e indumentaria de fútbol.',
+    descriptor: 'Camisetas de fútbol importadas, retro y para chicos.',
     location: 'Mar del Plata, Buenos Aires, Argentina',
     email: 'cosovschim@gmail.com',
   },
@@ -23,7 +23,6 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     messages: [
       { text: 'Envíos a todo el país', active: true },
       { text: 'Somos de Mar del Plata', active: true },
-      { text: '10% OFF pagando por transferencia', active: true },
       { text: 'Consultanos por WhatsApp', active: true },
     ],
   } satisfies AnnouncementBarSettings,
@@ -31,7 +30,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     active: true,
     title: 'VESTÍ FÚTBOL.',
     subtitle:
-      'Camisetas y buzos para vivir cada partido con tus colores. Desde Mar del Plata a todo el país.',
+      'Camisetas para vivir cada partido con tus colores. Desde Mar del Plata a todo el país.',
     cta_text: 'VER CAMISETAS',
     cta_link: '/camisetas',
     secondary_text: 'CONSULTAR POR WHATSAPP',
@@ -53,29 +52,11 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     image_url: '',
   },
   /**
-   * El bloque de Socio Casaca en la home.
-   *
-   * `image_url` es el fondo del banner y puede quedar vacío: sin imagen el
-   * bloque igual se ve, con el degradado y las rayas de la marca. Así se puede
-   * publicar hoy y ponerle la foto cuando esté, sin tocar código ni deployar.
-   *
-   * El texto NO va quemado en la imagen: se dibuja acá arriba. Una imagen con
-   * el texto adentro se recorta en el celular —justo donde está la mitad de la
-   * gente— y el botón deja de ser un botón de verdad.
-   */
-  socio_block: {
-    active: true,
-    title: 'HACETE SOCIO COMO TE HACÉS DEL CLUB',
-    subtitle:
-      '15% en todo, envío sin cargo en Mar del Plata y las camisetas que llegan, antes que nadie.',
-    image_url: '/banner-socio.webp',
-  },
-  /**
    * La comunidad de WhatsApp.
    *
    * `link` arranca vacío a propósito. Goat la menciona SOLO si hay un link
    * cargado: mandar gente a una comunidad que no existe es peor que no
-   * nombrarla, y es el mismo criterio que con el descuento por transferencia.
+   * nombrarla.
    */
   comunidad: {
     active: true,
@@ -92,7 +73,6 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   } satisfies WhatsAppSettings,
   payments_transfer: {
     active: true,
-    discount_percent: 0,
     alias: 'casacas.cancha.pago',
     cbu: '0000168300000001768312',
     holder: 'Manuel Cosovschi',
@@ -189,7 +169,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   seo: {
     title: 'Camisetas de Argentina para el Mundial | Casaca de Cancha',
     description:
-      'Camisetas, buzos e indumentaria de fútbol desde Mar del Plata con envíos a todo el país.',
+      'Camisetas de fútbol importadas, retro y para chicos. Desde Mar del Plata, con envíos a todo el país.',
     og_image: '',
   },
   analytics: {
@@ -204,7 +184,6 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     collections: true,
     products: true,
     mundial: true,
-    socio: true,
     how_to_buy: true,
     faq: true,
   },

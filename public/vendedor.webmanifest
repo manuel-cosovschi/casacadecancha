@@ -1,0 +1,18 @@
+{
+  "name": "Casaca de Cancha · Ventas",
+  "short_name": "Casaca Ventas",
+  "description": "Caja y ventas presenciales de Casaca de Cancha.",
+  "id": "/vendedor",
+  "start_url": "/vendedor",
+  "scope": "/vendedor",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es-AR",
+  "background_color": "#0B1F3A",
+  "theme_color": "#0B1F3A",
+  "icons": [
+    { "src": "/icon", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/apple-icon", "sizes": "180x180", "type": "image/png" }
+  ]
+}

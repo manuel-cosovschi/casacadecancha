@@ -3,29 +3,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '@/components/cart/CartProvider';
-import { CartProgress } from '@/components/cart/CartProgress';
-import {
-  applyDiscount,
-  discountAmount,
-  formatPrice,
-} from '@/lib/utils';
-import { porcentajeTransferencia } from '@/lib/promo-linea';
+import { CuentaCarrito, PromoAviso } from '@/components/cart/PromoAviso';
+import { formatPrice } from '@/lib/utils';
 
-export function CartDrawer({ transferDiscount }: { transferDiscount: number }) {
-  const { items, isOpen, close, subtotal, updateQuantity, removeItem, count } =
-    useCart();
-
-  // Cada producto con su % por transferencia (el de la promo si fija uno).
-  const saving = items.reduce(
-    (a, i) =>
-      a +
-      discountAmount(
-        i.price * i.quantity,
-        porcentajeTransferencia(i.slug, i.transferEligible !== false, transferDiscount),
-      ),
-    0,
-  );
-  const transferTotal = subtotal - saving;
+export function CartDrawer() {
+  const { items, isOpen, close, updateQuantity, removeItem, count, aviso } = useCart();
 
   return (
     <>
@@ -98,7 +80,7 @@ export function CartDrawer({ transferDiscount }: { transferDiscount: number }) {
                       <div className="mt-auto flex items-center justify-between">
                         <div className="flex items-center rounded-full border border-navy/15">
                           <button
-                            className="px-2.5 py-1 text-navy/70 disabled:cursor-not-allowed disabled:text-navy/20"
+                            className="min-h-10 min-w-10 text-navy/70 disabled:cursor-not-allowed disabled:text-navy/20"
                             disabled={item.quantity <= 1}
                             onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
                             aria-label="Restar"
@@ -111,7 +93,7 @@ export function CartDrawer({ transferDiscount }: { transferDiscount: number }) {
                           {/* Apagado en el tope: antes el botón andaba pero no
                               hacía nada, que se lee como que la página está rota. */}
                           <button
-                            className="px-2.5 py-1 text-navy/70 disabled:cursor-not-allowed disabled:text-navy/20"
+                            className="min-h-10 min-w-10 text-navy/70 disabled:cursor-not-allowed disabled:text-navy/20"
                             disabled={item.quantity >= (item.maxStock || 99)}
                             title={
                               item.quantity >= (item.maxStock || 99)
@@ -135,19 +117,11 @@ export function CartDrawer({ transferDiscount }: { transferDiscount: number }) {
             </div>
 
             <div className="border-t border-navy/10 p-4">
-              <CartProgress subtotal={subtotal} className="mb-3" />
-              <div className="mb-2 flex justify-between text-sm">
-                <span className="text-navy/70">Subtotal</span>
-                <span className="font-semibold">{formatPrice(subtotal)}</span>
+              {aviso && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{aviso}</p>}
+              <PromoAviso className="mb-3" />
+              <div className="mb-3">
+                <CuentaCarrito />
               </div>
-              {saving > 0 && (
-                <div className="mb-3 rounded-lg bg-celeste/20 p-2.5 text-center text-sm font-semibold text-navy">
-                  Ahorrás {formatPrice(saving)} pagando por transferencia
-                  <div className="text-xs font-normal text-navy/70">
-                    Total transferencia: {formatPrice(transferTotal)}
-                  </div>
-                </div>
-              )}
               <Link href="/checkout" onClick={close} className="btn-primary w-full">
                 Finalizar compra
               </Link>

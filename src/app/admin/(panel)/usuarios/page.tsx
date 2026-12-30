@@ -9,7 +9,7 @@ export default async function UsersPage() {
 
   return (
     <div>
-      <PageHeader title="Usuarios administradores" description="Gestioná los accesos y roles del panel." />
+      <PageHeader title="Usuarios" description="Quién entra al panel y quién a la caja." />
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
@@ -41,11 +41,11 @@ export default async function UsersPage() {
       </div>
 
       <div className="card mt-5 p-5 text-sm text-navy/70">
-        <h2 className="mb-2 font-bold text-navy">¿Cómo agregar un administrador?</h2>
+        <h2 className="mb-2 font-bold text-navy">Agregar a la vendedora o a otra persona</h2>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Creá el usuario en Supabase → Authentication → Users → Add user.</li>
-          <li>Al iniciar sesión por primera vez se crea su perfil automáticamente con rol <code>viewer</code>.</li>
-          <li>Desde acá, un owner o admin puede elevar su rol.</li>
+          <li>En Supabase, entrá a Authentication → Users → Add user. Cargá su email y una contraseña.</li>
+          <li>Volvé acá: aparece en la lista como “Sin acceso”.</li>
+          <li>Cambiale el rol a “Vendedora (solo caja)”. Desde ese momento entra en casacadecancha.shop/vendedor.</li>
         </ol>
       </div>
     </div>

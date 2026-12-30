@@ -26,25 +26,6 @@ export function preorderDeposit(price: number): number {
   return Math.round((price * PREORDER_DEPOSIT_PCT) / 100);
 }
 
-/** Recargo por pagar con Mercado Pago (impuestos). Se muestra como renglón aparte. */
-export const MP_SURCHARGE_PCT = 7;
-
-/** Monto del recargo de Mercado Pago sobre una base (total antes del recargo). */
-export function mpSurcharge(base: number): number {
-  return Math.max(0, Math.round((base * MP_SURCHARGE_PCT) / 100));
-}
-
-/** Aplica un porcentaje de descuento a un monto. */
-export function applyDiscount(amount: number, percent: number): number {
-  const pct = Math.max(0, Math.min(100, percent || 0));
-  return Math.round(amount * (1 - pct / 100));
-}
-
-/** Monto ahorrado al aplicar el descuento. */
-export function discountAmount(amount: number, percent: number): number {
-  return amount - applyDiscount(amount, percent);
-}
-
 export function slugify(text: string): string {
   return text
     .toString()

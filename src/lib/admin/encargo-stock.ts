@@ -26,7 +26,7 @@ export async function syncEncargoReserved(variantIds: (string | null | undefined
       let reserved = 0;
       for (const it of (items ?? []) as any[]) {
         const status = Array.isArray(it.encargos) ? it.encargos[0]?.status : it.encargos?.status;
-        if (status === 'cancelado') continue;
+        if (status === 'cancelado' || status === 'entregado') continue;
         // Lo entregado ya salió de la casa: no hay nada que reservar.
         if (it.delivered) continue;
         reserved += it.quantity || 0;

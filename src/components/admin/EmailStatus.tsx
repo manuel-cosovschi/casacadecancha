@@ -63,7 +63,7 @@ export function EmailStatus({ estado }: { estado: EstadoEmail }) {
               </>
             )}{' '}
             Los avisos de suscriptor te llegan igual, pero{' '}
-            <strong>los códigos de descuento a los clientes no</strong>.
+            <strong>las confirmaciones de compra a los clientes no</strong>.
           </p>
           <p className="mt-2 text-sm text-red-900/80">
             Para arreglarlo: en Resend, <strong>Domains → Add domain</strong> con{' '}
@@ -71,10 +71,6 @@ export function EmailStatus({ estado }: { estado: EstadoEmail }) {
             (SPF y DKIM), esperá a que quede <em>verified</em>, y después poné{' '}
             <code>EMAIL_FROM</code> en Vercel, por ejemplo{' '}
             <code>Casaca de Cancha &lt;hola@casacadecancha.shop&gt;</code>.
-          </p>
-          <p className="mt-2 text-sm text-red-900/80">
-            Mientras tanto, los códigos de quienes ya se suscribieron los tenés en{' '}
-            <strong>Marketing</strong> para mandarlos a mano.
           </p>
         </div>
       )}
@@ -92,11 +88,6 @@ export function EmailStatus({ estado }: { estado: EstadoEmail }) {
             : estado.dominioVerificado
               ? `Resend tiene verificado ${estado.dominio}.`
               : `Resend NO tiene verificado ${estado.dominio}.`}
-        </Fila>
-        <Fila ok={estado.puedeFirmarCodigos}>
-          {estado.puedeFirmarCodigos
-            ? 'Los códigos de descuento se pueden firmar.'
-            : 'Falta WELCOME_SECRET (o CRON_SECRET): no se emiten códigos.'}
         </Fila>
         <Fila ok={estado.avisoConfigurado}>
           {estado.avisoConfigurado

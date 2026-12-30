@@ -6,7 +6,9 @@ import { createClient } from '@/lib/supabase/client';
 
 export function LoginForm() {
   const params = useSearchParams();
-  const redirectTo = params.get('redirect') || '/admin';
+  // Solo rutas propias: con un link armado, `redirect` podía mandar a otro sitio.
+  const pedido = params.get('redirect') || '';
+  const redirectTo = /^\/(?![/\\])/.test(pedido) ? pedido : '/admin';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);

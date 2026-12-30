@@ -25,3 +25,15 @@ y terminar la descripción con **"Producto no oficial."**. Nunca decir "oficial"
 ## Stock de pedidos en camino
 No cargar stock de productos cuyo pedido a proveedor **todavía no llegó**. Se publican como borrador o en
 stock 0 (aparecen "agotado" + lista de espera) hasta que se marca el pedido "Recibido".
+
+## Precios, promo y caja: una sola fuente
+- El precio vive en `commercial_categories` (Admin → Precios y promo). Un trigger lo copia a `products.price`:
+  no escribir precios en productos, variantes ni código. Todo producto publicado necesita `commercial_category`.
+- El único descuento es la promo por cantidad de `commercial_config`. No sumar cupones, descuentos por medio de
+  pago ni socios sin que el dueño lo pida.
+- Las cuentas y el stock los resuelven las funciones de la base (`_cotizar`, `_stock_a`, `vendedor_*`, `admin_*`,
+  migración 0057). El código no descuenta stock ni marca pagos por tabla.
+- La app de la vendedora es `/vendedor`. Una transferencia se confirma solo desde Admin → Caja presencial.
+- Los costos no se muestran nunca en la tienda ni en la app de la vendedora.
+- Un producto sin foto se puede vender en la caja, pero no aparece en la web.
+- Pruebas: `npm run check:promo` y `bash pruebas/caja.sql.sh` (Postgres 16 local, no toca producción).

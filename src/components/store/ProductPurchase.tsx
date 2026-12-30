@@ -5,21 +5,20 @@ import Link from 'next/link';
 import type { Product } from '@/lib/types';
 import { useCart } from '@/components/cart/CartProvider';
 import {
-  applyDiscount,
   availableStock,
+  estaAgotado,
   cn,
   formatPrice,
   preorderDeposit,
   whatsappLink,
 } from '@/lib/utils';
 import { trackEvent } from '@/lib/analytics';
-import { porcentajeTransferencia } from '@/lib/promo-linea';
+import { textoPromo } from '@/lib/promo';
 import { requestStock } from '@/app/(store)/producto/[slug]/actions';
 import { getMeasurements } from '@/lib/measurements';
 
 interface Props {
   product: Product;
-  transferDiscount: number;
   whatsappNumber: string;
   siteUrl: string;
   compact?: boolean;
@@ -29,13 +28,12 @@ interface Props {
 
 export function ProductPurchase({
   product,
-  transferDiscount,
   whatsappNumber,
   siteUrl,
   compact = false,
   vacation = false,
 }: Props) {
-  const { addItem, items: cartItems } = useCart();
+  const { addItem, items: cartItems, promo } = useCart();
   // Solo ofrecemos el atajo si esta ficha tiene tabla de medidas para mostrar.
   const hasMeasurements = getMeasurements(product.slug) !== null;
   const variants = (product.variants ?? []).filter((v) => v.active);
@@ -59,11 +57,6 @@ export function ProductPurchase({
 
   const selected = variants.find((v) => v.id === variantId) || null;
   const image = product.images?.[0]?.url ?? null;
-  const transferEligible = product.transfer_discount !== false;
-  // El de la promo si fija uno (ej. 10% en la Argentina importada), si no el general.
-  const transferPct = porcentajeTransferencia(product.slug, transferEligible, transferDiscount);
-  const showTransfer = transferPct > 0;
-  const transferPrice = applyDiscount(product.price, transferPct);
   const canBackorder = product.allow_backorder;
   const hasCompare = product.compare_at_price && product.compare_at_price > product.price;
   const hasOutOfStock = variants.some((v) => availableStock(v) <= 0);
@@ -85,6 +78,7 @@ export function ProductPurchase({
   // talle" lo da `handleAdd`, no un botón deshabilitado sin explicación.
   const noSizeYet = !selected && !isMultiBox;
   const maxQty = unlimited || noSizeYet ? 99 : Math.max(0, stockSelected - alreadyInCart);
+  const agotado = !unlimited && estaAgotado(product);
   const soldOutForNow = !unlimited && !noSizeYet && maxQty === 0;
 
   // Al cambiar de talle, la cantidad elegida puede quedar por encima del stock
@@ -152,7 +146,7 @@ export function ProductPurchase({
         image,
         quantity: qty,
         maxStock: 99,
-        transferEligible,
+        promo: product.promo_eligible,
         preorder: false,
         note: `${talles}${excl}`,
       });
@@ -190,7 +184,7 @@ export function ProductPurchase({
       image,
       quantity: qty,
       maxStock: canBackorder ? 99 : stock,
-      transferEligible,
+      promo: product.promo_eligible,
       preorder: product.preorder || false,
       note: isMysteryBox && boxNote.trim() ? `Evitar: ${boxNote.trim()}` : undefined,
     });
@@ -250,13 +244,6 @@ export function ProductPurchase({
 
       {/* Precio */}
       <div>
-        {/* El cartel de la promo va arriba del precio: es lo que explica por
-            qué está tachado, y acá es donde la persona decide. */}
-        {product.promo_label && (
-          <span className="mb-2 inline-block rounded-full bg-gold px-3 py-1 text-xs font-black uppercase tracking-wide text-navy">
-            🏆 {product.promo_label}
-          </span>
-        )}
         <div className="flex flex-wrap items-baseline gap-3">
           <span className="text-3xl font-black text-navy">{formatPrice(product.price)}</span>
           {hasCompare && (
@@ -265,13 +252,10 @@ export function ProductPurchase({
             </span>
           )}
         </div>
-        {showTransfer && (
-          <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-celeste/15 px-3 py-1.5">
-            <span className="text-sm font-bold text-navy">{formatPrice(transferPrice)}</span>
-            <span className="text-xs font-semibold text-navy/65">
-              por transferencia · {transferPct}% OFF
-            </span>
-          </div>
+        {promo.active && product.promo_eligible && (
+          <p className="mt-3 rounded-xl bg-gold/25 px-3 py-2 text-sm font-bold text-navy">
+            {textoPromo(promo).arriba}: {textoPromo(promo).abajo}.
+          </p>
         )}
       </div>
 
@@ -349,9 +333,9 @@ export function ProductPurchase({
         {selected && !isMysteryBox && (
           <p className="mt-2 text-xs font-medium text-navy/60">
             {availableStock(selected) > 0
-              ? availableStock(selected) <= (selected.stock_minimum || 0) + 2
-                ? 'Últimas unidades disponibles'
-                : 'Disponible'
+              ? availableStock(selected) === 1
+                ? 'Queda 1 unidad'
+                : `Quedan ${availableStock(selected)} unidades`
               : canBackorder
                 ? 'Sin stock — se acepta pedido a coordinar'
                 : 'Sin stock'}
@@ -502,10 +486,10 @@ export function ProductPurchase({
           <button
             type="button"
             onClick={handleAdd}
-            disabled={soldOutForNow}
+            disabled={agotado || soldOutForNow}
             className="btn-primary w-full text-base disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {soldOutForNow ? 'Ya está en tu carrito' : 'Agregar al carrito'}
+            {agotado ? 'Agotado' : soldOutForNow ? 'Ya está en tu carrito' : 'Agregar al carrito'}
           </button>
         )}
         <a
@@ -523,8 +507,7 @@ export function ProductPurchase({
         <ul className="space-y-2 border-t border-navy/10 pt-4 text-sm text-navy/75">
           {[
             'Envíos a todo el país',
-            'Entrega gratis en Mar del Plata',
-            ...(showTransfer ? ['Descuento pagando por transferencia'] : []),
+            'Envío gratis en Mar del Plata (zona cercana)',
           ].map((b) => (
             <li key={b} className="flex items-center gap-2.5">
               <CheckIcon />

@@ -40,7 +40,8 @@ export const checkoutSchema = z
     housing_type: z.enum(['casa', 'departamento']).optional(),
     availability: z.string().optional(),
     payment_method: z.enum(['transfer', 'mercadopago', 'cash']),
-    coupon_code: z.string().optional(),
+    /** El total que vio el cliente. Si la base calcula otro, no se cobra. */
+    expected_total: z.number().nonnegative().optional(),
     notes: z.string().optional(),
     mdp_zone: z.string().optional(),
     shipping_cost: z.number().optional(),
