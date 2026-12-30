@@ -31,6 +31,10 @@ do $$ declare v text; begin
   if v is not null then raise exception 'Faltan productos de la lista: %', v; end if;
 end $$;
 
+-- El dueño confirmó $1.200 por unidad en todos los productos, pantalón y pelotas incluidos.
+update public.commercial_categories set commission_eligible = true, commission_confirmed = true
+ where not (commission_eligible and commission_confirmed);
+
 -- ---------- Textos que contradecían la lista ----------
 update public.products set
   name = replace(name, ' — adidas Originals', ' — Importada'),
