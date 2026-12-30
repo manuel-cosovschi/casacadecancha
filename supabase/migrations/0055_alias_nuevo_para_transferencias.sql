@@ -14,3 +14,6 @@ update public.store_settings
  where key = 'payments_transfer'
 returning value_json->>'alias' as alias, value_json->>'cbu' as cvu,
           value_json->>'holder' as titular, value_json->>'bank' as billetera;
+
+-- La pelota vuelve a la venta: su texto prometía un 10% que ya no existe.
+update public.products set description = replace(description, 'Transferencia bancaria con 10 % de descuento', 'Transferencia bancaria') where slug = 'pelota-mundial-2026-trionda';
