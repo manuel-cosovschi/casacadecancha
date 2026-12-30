@@ -7,14 +7,14 @@
 --
 --  * Lo que está en la lista del dueño queda disponible en esa cantidad.
 --  * Todo lo demás queda en 0. No se borra ningún producto ni talle.
---  * Lo que no estaba en el catálogo se crea como BORRADOR: le falta foto,
---    y a dos kits les falta el talle.
+--  * Lo que no estaba en el catálogo se crea como BORRADOR: le falta foto.
+--  * Las Mystery Box salen de la web por ahora (pedido del dueño).
 --  * No toca precios de productos existentes, encargos ni pedidos.
 --  * El stock anterior queda guardado en `stock_antes_recuento_20261230`.
 --
--- `encargo_reserved` se pone en 0 porque el dueño pidió que la web muestre
--- exactamente la lista. OJO: si después se edita un encargo sin entregar, el
--- panel recalcula esa reserva y vuelve a descontarla.
+-- `encargo_reserved` se pone en 0: al 30/12 todas esas reservas eran de encargos
+-- ya ENTREGADOS cuyos ítems nunca se tildaron. OJO: si se edita uno de esos
+-- encargos, el panel recalcula la reserva y vuelve a descontarla.
 -- =====================================================================
 begin;
 
@@ -50,11 +50,11 @@ insert into recuento values
   ('camiseta-liverpool-icon-verde-importada',             'M',  1),
   ('camiseta-liverpool-icon-verde-importada',             'L',  1),
   ('camiseta-real-madrid-icon-importada',                 'M',  1),
-  ('camiseta-river-2026-climacool-importada',             'L',  1),
-  ('camiseta-boca-jugador-importada',                     'XL', 1),
-  ('kit-infantil-barcelona-25-26-lamine-yamal',           null, 1),
-  ('kit-infantil-river',                                  '24', 1),
-  ('kit-infantil-boca-climacool',                         null, 1),
+  ('camiseta-river-titular-26-27-importada',             'L',  1),
+  ('camiseta-boca-titular-26-27-importada',                     'XL', 1),
+  ('kit-infantil-barcelona-25-26-lamine-yamal',           'L',  1),
+  ('kit-infantil-river-titular-25-26',                                  '24', 1),
+  ('kit-infantil-boca-titular-25-26',                     'M',  1),
   ('pantalon-argentina-2006-importado',                   'XL', 1);
 
 -- Un pedido web sin cerrar tiene unidades apartadas: hay que resolverlo antes.
@@ -71,28 +71,28 @@ do $$ declare v text; begin
 end $$;
 
 -- ---------- Productos que no estaban en el catálogo (borradores) ----------
-insert into public.products (name, slug, short_description, description, price, category_id, badge, active, transfer_discount)
-select n.name, n.slug, n.corta, n.larga || E'\n\nProducto no oficial.', n.price,
+insert into public.products (name, slug, short_description, description, price, unit_cost, category_id, badge, active, transfer_discount)
+select n.name, n.slug, n.corta, n.larga || E'\n\nProducto no oficial.', n.price, n.costo,
        (select id from public.categories where slug = n.cat), 'Importada', false, false
 from (values
-  ('Camiseta Real Madrid Icon — Importada', 'camiseta-real-madrid-icon-importada', 'camisetas', 60000,
-   'Importada · Icon', 'Camiseta de Real Madrid, colección Icon. Importada de alta calidad, pensada para vestir.'),
-  ('Camiseta River 2026 Climacool — Importada', 'camiseta-river-2026-climacool-importada', 'camisetas', 70000,
-   'Importada · Calidad jugador', 'Camiseta de River 2026 Climacool. Importada, calidad jugador.'),
-  ('Camiseta Boca — Importada, calidad jugador', 'camiseta-boca-jugador-importada', 'camisetas', 70000,
-   'Importada · Calidad jugador', 'Camiseta de Boca. Importada, calidad jugador.'),
-  ('Kit infantil Barcelona 25/26 Lamine Yamal #19 — Importado', 'kit-infantil-barcelona-25-26-lamine-yamal', 'ninos', 55000,
-   'Importado · Camiseta y short', 'Kit infantil de Barcelona 2025/26, dorsal 19 de Lamine Yamal. Importado, calidad jugador. Incluye camiseta y short.'),
-  ('Kit infantil River — Importado', 'kit-infantil-river', 'ninos', 55000,
-   'Importado · Camiseta y short', 'Kit infantil de River. Importado, calidad jugador. Incluye camiseta y short.'),
-  ('Kit infantil Boca Climacool — Importado', 'kit-infantil-boca-climacool', 'ninos', 55000,
-   'Importado · Camiseta y short', 'Kit infantil de Boca Climacool. Importado, calidad jugador. Incluye camiseta y short.'),
-  ('Pantalón Argentina 2006 — Importado', 'pantalon-argentina-2006-importado', 'accesorios', 65000,
+  ('Camiseta Real Madrid Icon Azul — Importada', 'camiseta-real-madrid-icon-importada', 'camisetas', 60000, 31875,
+   'Importada · Icon', 'Camiseta azul de Real Madrid 25/26, colección Icon. Importada de alta calidad, pensada para vestir.'),
+  ('Camiseta River Titular 26/27 — Importada', 'camiseta-river-titular-26-27-importada', 'camisetas', 70000, 46920,
+   'Importada · Calidad jugador', 'Camiseta de River titular 26/27 Climacool. Importada, calidad jugador.'),
+  ('Camiseta Boca Titular 26/27 — Importada', 'camiseta-boca-titular-26-27-importada', 'camisetas', 70000, 50000,
+   'Importada · Calidad jugador', 'Camiseta de Boca titular 26/27 Climacool. Importada, calidad jugador.'),
+  ('Kit infantil Barcelona Titular 25/26 Lamine Yamal #19 — Importado', 'kit-infantil-barcelona-25-26-lamine-yamal', 'ninos', 55000, 32500,
+   'Importado · Camiseta y short', 'Kit infantil de Barcelona titular 25/26, dorsal 19 de Lamine Yamal. Importado, calidad jugador. Incluye camiseta y short.'),
+  ('Kit infantil River Titular 25/26 — Importado', 'kit-infantil-river-titular-25-26', 'ninos', 55000, 32500,
+   'Importado · Camiseta y short', 'Kit infantil de River titular 25/26. Importado, calidad jugador. Incluye camiseta y short.'),
+  ('Kit infantil Boca Titular 25/26 — Importado', 'kit-infantil-boca-titular-25-26', 'ninos', 55000, 32500,
+   'Importado · Camiseta y short', 'Kit infantil de Boca titular 25/26. Importado, calidad jugador. Incluye camiseta y short.'),
+  ('Pantalón Argentina 2006 — Importado', 'pantalon-argentina-2006-importado', 'accesorios', 65000, 0,
    'Importado · Retro 2006', 'Pantalón de Argentina 2006. Importado.')
-) as n(name, slug, cat, price, corta, larga)
+) as n(name, slug, cat, price, costo, corta, larga)
 where not exists (select 1 from public.products p where p.slug = n.slug);
 
--- Talles que falten. Los pendientes quedan sin talle y apagados: no se pueden cobrar.
+-- Talles que falten.
 insert into public.product_variants (product_id, size, active)
 select p.id, r.size, r.size is not null
   from recuento r join public.products p on p.slug = r.slug
@@ -126,6 +126,9 @@ update public.products p
    set price = 35000,
        active = exists (select 1 from public.product_images i where i.product_id = p.id)
  where p.id in (select id from pelota);
+
+-- Las cajas se podían comprar con stock 0. Se despublican; no se borran.
+update public.products set active = false where mystery_box and active;
 
 -- ---------- Poner el stock ----------
 create temp table meta on commit drop as
