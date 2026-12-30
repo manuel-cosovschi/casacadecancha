@@ -93,11 +93,11 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   payments_transfer: {
     active: true,
     discount_percent: 0,
-    alias: 'casaca.cancha.mp',
-    cbu: '0000000000000000000000',
-    holder: '[RAZÓN SOCIAL]',
-    bank: 'Mercado Pago',
-    cuit: '[CUIT]',
+    alias: 'casacas.cancha.pago',
+    cbu: '0000168300000001768312',
+    holder: 'Manuel Cosovschi',
+    bank: 'Billetera virtual',
+    cuit: '',
     text: 'Pagá por transferencia bancaria y envianos el comprobante por WhatsApp.',
     instructions:
       'Una vez realizada la transferencia, envianos el comprobante por WhatsApp indicando tu número de pedido.',
