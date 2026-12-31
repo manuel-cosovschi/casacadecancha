@@ -4,7 +4,7 @@ import { EmptyState, PageHeader, StatCard } from '@/components/admin/ui';
 import { createClient } from '@/lib/supabase/server';
 import { isOwnerRole, requireAdmin } from '@/lib/admin/auth';
 import { formatPrice } from '@/lib/utils';
-import { Anular, Liquidar, Movimiento, Solicitud, Transferencia } from './Controles';
+import { Anular, Contar, Liquidar, Movimiento, Solicitud, Transferencia } from './Controles';
 
 const fecha = (iso: string) =>
   new Date(iso).toLocaleString('es-AR', {
@@ -242,12 +242,12 @@ export default async function CajaPage() {
                 return (
                   <tr key={j.id} className="border-t border-navy/10 tabular-nums">
                     <td className="py-2 pr-3">{fecha(j.opened_at)}</td>
-                    <td className="pr-3">{j.closed_at ? fecha(j.closed_at) : 'Abierta'}</td>
+                    <td className="pr-3">{j.closed_at ? fecha(j.closed_at) : 'Abierta'}{j.summary?.cierre_automatico && ' (sola)'}</td>
                     <td className="pr-3">{nombre(j.seller_id)}</td>
                     <td className="pr-3">{formatPrice(c.vendido)}</td>
                     <td className="pr-3">{c.unidades}</td>
                     <td className="pr-3">{formatPrice(j.expected_cash ?? c.esperado)}</td>
-                    <td className="pr-3">{j.counted_cash != null ? formatPrice(j.counted_cash) : '—'}</td>
+                    <td className="pr-3">{j.counted_cash != null ? formatPrice(j.counted_cash) : j.status === 'cerrada' ? <Contar id={j.id} /> : '—'}</td>
                     <td className={`pr-3 ${n(j.cash_difference) ? 'font-bold text-red-700' : ''}`}>{j.cash_difference != null ? formatPrice(j.cash_difference) : '—'}</td>
                     <td className="pr-3">{formatPrice(c.laboral)}</td>
                     <td className="pr-3">{formatPrice(c.neta)}</td>

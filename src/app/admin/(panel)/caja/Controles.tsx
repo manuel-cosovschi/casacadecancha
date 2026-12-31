@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { anularVenta, confirmarTransferencia, liquidar, moverCaja, resolverSolicitud } from './actions';
+import { anularVenta, confirmarTransferencia, contarCaja, liquidar, moverCaja, resolverSolicitud } from './actions';
 
 type Result = { ok?: boolean; error?: string };
 
@@ -85,6 +85,30 @@ export function Anular({ id }: { id: string }) {
         }}
       >
         {pending ? '…' : 'Anular'}
+      </button>
+      <Error e={error} />
+    </span>
+  );
+}
+
+/** La caja se cerró sola a las 23:30 y falta decir cuánta plata había. */
+export function Contar({ id }: { id: string }) {
+  const { pending, error, correr } = useAccion();
+  return (
+    <span>
+      <button
+        type="button"
+        disabled={pending}
+        className="font-semibold text-amber-800 underline"
+        onClick={() => {
+          const texto = prompt('¿Cuánto efectivo había en la caja? Se carga una sola vez.');
+          if (texto == null) return;
+          const limpio = texto.replace(/[$.\s]/g, '');
+          if (!/^\d+$/.test(limpio)) return alert('Escribí solo el importe, por ejemplo 150.000.');
+          correr(() => contarCaja(id, Number(limpio)));
+        }}
+      >
+        {pending ? '…' : 'Sin contar: cargar'}
       </button>
       <Error e={error} />
     </span>

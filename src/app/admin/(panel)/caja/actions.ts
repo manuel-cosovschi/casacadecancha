@@ -45,6 +45,9 @@ export const resolverSolicitud = async (id: string, aprobar: boolean) =>
 export const liquidar = async (seller: string, medio: string) =>
   llamar('admin_liquidar', { p_seller: seller, p_medio: medio, p_nota: null });
 
+export const contarCaja = async (jornada: string, contado: number) =>
+  llamar('admin_contar_caja', { p_jornada: jornada, p_contado: contado });
+
 export async function moverCaja(_: Result, f: FormData): Promise<Result> {
   return llamar('admin_movimiento_caja', {
     p_jornada: f.get('jornada'),

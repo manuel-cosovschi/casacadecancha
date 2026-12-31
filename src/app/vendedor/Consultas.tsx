@@ -553,7 +553,7 @@ export function Ayuda({ caja }: { caja: Caja }) {
     ],
     [
       'Cómo cerrar la caja',
-      <p key="c">Tocá Cerrar caja, contá los billetes, escribí el total y revisá el resumen. Si no coincide, contá otra vez.</p>,
+      <p key="c">Tocá Cerrar caja, contá los billetes, escribí el total y revisá el resumen. Si no coincide, contá otra vez. Cerrala siempre antes de irte: a las 23:30 se cierra sola y queda sin contar.</p>,
     ],
     [
       'Algo salió mal',

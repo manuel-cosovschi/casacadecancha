@@ -18,5 +18,5 @@ create table if not exists push_config(id int primary key, secret text); insert 
 drop policy if exists pub_read_products on products; create policy pub_read_products on products for select using(active);
 grant usage on schema public to anon, authenticated; grant select,insert,update,delete on all tables in schema public to authenticated;
 X
-q -f $R/supabase/migrations/0056_rol_vendedora.sql; q -f $R/supabase/migrations/0057_precios_promo_y_caja.sql
+q -f $R/supabase/migrations/0056_rol_vendedora.sql; q -f $R/supabase/migrations/0057_precios_promo_y_caja.sql; q -f $R/supabase/migrations/0061_cierre_automatico_de_caja.sql
 . "$(dirname "$0")/casos.sh"

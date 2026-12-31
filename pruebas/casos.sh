@@ -131,6 +131,21 @@ update orders set reserved_until=now()-interval '1 minute' where channel='web' a
 set role authenticated; select soy(2); select vendedor_catalogo(); reset role;
 select ok('reserva vencida se libera', st('icon')=10);
 select ok('avisos sin repetir', (select count(*)=count(distinct key) from avisos) and (select count(*) from tomar_avisos('s3'))>5 and (select count(*) from tomar_avisos('s3'))=0 and (select count(*) from tomar_avisos('mal'))=0);
+-- cierre automático de las 23:30 (hora argentina)
+update caja_jornadas set opened_at='2026-03-02 18:00-03' where status='abierta';
+select ok('23:29 todavía no cierra', _cerrar_olvidadas('2026-03-02 23:29-03')=0);
+select ok('23:30 cierra una vez', _cerrar_olvidadas('2026-03-02 23:30-03')=1 and _cerrar_olvidadas('2026-03-02 23:40-03')=0);
+select ok('queda sin contar, no en cero', (select counted_cash is null and cash_difference is null and expected_cash is not null and status='cerrada' from caja_jornadas where (summary->>'cierre_automatico')::boolean));
+set role authenticated; select soy(2);
+select falla('la vendedora no carga el conteo', format('select admin_contar_caja(%L,1)',(select id from caja_jornadas limit 1)),'NO_AUTORIZADO');
+select falla('nadie la cierra a mano por esa puerta','select _cerrar_olvidadas()','permission denied');
+select falla('cerrada no vende',$$select vendedor_vender(it('jugador'),'cash','despues-del-cierre-1',65000,65000)$$,'CAJA_CERRADA');
+select soy(1);
+select admin_contar_caja((select id from caja_jornadas where counted_cash is null), 1000);
+select ok('el dueño carga el conteo y sale la diferencia', (select cash_difference=1000-expected_cash from caja_jornadas where (summary->>'cierre_automatico')::boolean));
+select falla('se carga una sola vez', format('select admin_contar_caja(%L,1)',(select id from caja_jornadas where (summary->>'cierre_automatico')::boolean)),'CAJA_CERRADA');
+select soy(2); select vendedor_abrir(0); reset role;
+select ok('abierta después de las 23:30 sigue esa noche', (select _cerrar_olvidadas(opened_at + interval '1 second')=0 from caja_jornadas where status='abierta'));
 update product_variants set stock_physical=1 where id=v('icon');
 X
 # última unidad: 6 cajas/web a la vez
